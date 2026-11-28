@@ -99,7 +99,8 @@ def load_dataset(deepsif_root, manifest_path=MANIFEST, template_root=REPO):
     """Return normalized (channel, time) windows keyed by (patient, window ID)."""
     deepsif_root = Path(deepsif_root)
     template_root = Path(template_root)
-    raw_manifest = Path(manifest_path).read_bytes()
+    # Match the manifest's Git bytes on both Windows and Linux checkouts.
+    raw_manifest = Path(manifest_path).read_bytes().replace(b"\r\n", b"\n")
     manifest = json.loads(raw_manifest)
     _require(
         manifest["schema_version"] == 1 and manifest["dataset_id"] == DATASET_ID
