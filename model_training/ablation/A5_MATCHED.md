@@ -3,15 +3,11 @@
 Tracking: issue #9. Initial seed0 scope is a CNN and LSTM close to the
 3,565,538-parameter original six-layer ViTESI architecture. Both Linux CUDA
 check suites and real-data smoke audits passed. The full100epoch CNN completed
-and passed full-output/paired audits; see [A5_RESULTS.md](A5_RESULTS.md).
-The LSTM full run is deferred for quota. A5 as a whole remains incomplete.
-
-Update, 2026-11-28. The first full LSTM run finished and passed independent
-audit. Kaggle had moved to a different Python and CUDA build. The matched
-comparison uses the full LSTM rerun on the same immutable October image as
-the CNN and six-layer ViTESI control. The image-pinned LSTM smoke passed.
-The LSTM uses inherited gradient clipping at 1, while CNN and ViTESI use 0.
-See [the run record](A5_RESULTS.md) for the standalone scores and links.
+and passed full-output and paired audits. The full LSTM run also passed
+those audits on the same immutable October Kaggle image as the CNN and
+six-layer ViTESI control. The LSTM uses inherited gradient clipping at 1.
+CNN and ViTESI use 0. The initial A5 comparison is complete. See
+[the run record](A5_RESULTS.md) for the paired results, provenance and archive.
 
 Scientific source: `c5706f169bcda3d0693a17ce0d549bbd86660f8e`; smoke auditor
 and scheduling notes: `fa3bcd4`. Full CNN notebook:
@@ -21,8 +17,16 @@ and scheduling notes: `fa3bcd4`. Full CNN notebook:
 python kaggle/push_job.py --job full --model 1DCNN --commit c5706f169bcda3d0693a17ce0d549bbd86660f8e --train-args="-inter_layer 2604 -kernel_size 5" --eval-args="-inter_layer 2604 -kernel_size 5" --a5-checks --title "a5 cnn2604 workers4 s0" --push
 ```
 
-Future LSTM jobs use modelLSTM and matching train/eval flags
-`-lstm_hidden_size 295`,plus `--a5-checks`,only when quota covers the full budget.
+Pinned LSTM reproduction uses the same source and the immutable image from
+the CNN and control notebook metadata.
+
+```powershell
+$image = 'gcr.io/kaggle-private-byod/python@sha256:9a6bcfda6d03b2cd9aa347ee8c1bae62043328ed0f4afe9bda014e4f8bbf9435'
+python kaggle/push_job.py --job full --model LSTM --commit c5706f169bcda3d0693a17ce0d549bbd86660f8e --train-args="-lstm_hidden_size 295" --eval-args="-lstm_hidden_size 295" --a5-checks --docker-image $image --title "a5 lstm295 workers4 s0 october image"
+```
+
+The command builds the notebook. Use `--push` with a fresh run title to submit
+a separate repetition after verifying the smoke and GPU budget.
 
 ## Architecture choices verified from actual modules
 
@@ -46,7 +50,7 @@ it to A3's patch-timing harness to enable the planned recurrent follow-up after
 the matched LSTM is trained. Do not change the default architectures or metric
 formulas.
 
-## Resolved profiling dependency and resource gate
+## Original profiling dependency and resource gate
 
 The user authorized installation: `pip install --no-deps torchinfo==1.8.0` in
 the local venv. No training-package version changed; PyTorch remains2.11.0+cu128.
