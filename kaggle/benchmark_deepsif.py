@@ -11,7 +11,6 @@ import statistics
 import time
 
 import numpy as np
-import psutil
 import torch
 from pytorch_lightning import seed_everything
 from torch.utils.data import DataLoader, Dataset, random_split
@@ -49,8 +48,8 @@ def digest_batch(fingerprints, ids, eeg, target):
 def resources():
     shm = shutil.disk_usage("/dev/shm") if Path("/dev/shm").exists() else None
     return {
-        "cpu_percent": psutil.cpu_percent(),
-        "ram_used_mib": psutil.virtual_memory().used / 2**20,
+        "cpu_load_1min": os.getloadavg()[0] if hasattr(os, "getloadavg") else None,
+
         "shm_used_mib": shm.used / 2**20 if shm else None,
         "shm_total_mib": shm.total / 2**20 if shm else None,
     }
