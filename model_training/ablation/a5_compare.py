@@ -15,7 +15,8 @@ from a5_smoke_audit import SOURCE, PARAMS, audit
 NOTICE = ("Preliminary training-seed0 results. 95% descriptive paired sample-bootstrap intervals "
           "(5000 draws, RNGseed0) condition on these checkpoints, not training-seed variation, "
           "and are not multiplicity-adjusted. Held-out data selected weights; test2k_s1 is independent. "
-          "Parameter matching does not match compute or establish pure architecture causation. "
+          "LSTM retains the inherited gradient clipping at 1, while ViTESI and CNN use 0. "
+          "Parameter matching does not match compute or isolate architecture from training choices. "
           "Further training-set/seed and real-data verification is required.")
 
 
@@ -78,6 +79,13 @@ def paired_compatible(control,variant):
     require(variant['train']['parameter_count']==PARAMS[model] and
             abs(PARAMS[model]/control['train']['parameter_count']-1)<=.05,'Not parameter matched')
     normalized=copy.deepcopy(variant)
+    expected_clip = 1 if model == 'LSTM' else 0
+    require(control['train']['gradient_clip_val'] == 0 and
+            variant['train']['gradient_clip_val'] == expected_clip,
+            'Unexpected inherited gradient clipping')
+    # The reviewed source uses this architecture-specific default. Keep the
+    # original value in the report and compare every other training setting.
+    normalized['train']['gradient_clip_val'] = control['train']['gradient_clip_val']
     argslist=[normalized['train']['args'],*[normalized['eval'][d]['summary']['args'] for d in SETS]]
     for args in argslist:
         require(args['model']==model,'Model mismatch')
@@ -113,6 +121,7 @@ def write_outputs(runs,records,provenance,out):
                 analysis_commit=git('rev-parse','HEAD').decode().strip(),source_audit=provenance,
                 script_sha256=digest(Path(__file__)),auditor_sha256=digest(Path(__file__).with_name('a5_smoke_audit.py')),
                 runs=[dict(model=r.get('model','VIT'),source=r['train']['git_commit'],environment=r['train']['environment'],
+                           gradient_clip_val=r['train']['gradient_clip_val'],
                            profile_sha256=r['job']['training_profile_sha256'],
                            package_inventory_sha256=digest(r['root']/'pip_freeze.txt'),
                            checkpoint=r['train']['checkpoints']['validation_loss'],
@@ -128,7 +137,8 @@ def write_outputs(runs,records,provenance,out):
     lines+=['','## Provenance','']
     for r in report['runs']:
         lines.append(f"- {r['model']}: source `{r['source']}`, selected weights `{r['checkpoint']['weights_sha256']}`, "
-                     f"host `{r['environment']['platform']}`, packages `{r['package_inventory_sha256']}`.")
+                     f"gradient clipping `{r['gradient_clip_val']}`, host `{r['environment']['platform']}`, "
+                     f"packages `{r['package_inventory_sha256']}`.")
     lines+=['','Host kernel releases may differ; architecture/glibc,all other recorded runtime fields and packages match. '
             'Host environments are not identical; timing comparisons are limited. Compute estimates use the documented '
             'dense-matrix/convolution convention, not measured full hardware FLOPs/inference speed.']

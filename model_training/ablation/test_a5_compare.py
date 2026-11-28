@@ -35,6 +35,16 @@ class MatchedComparisonChecks(unittest.TestCase):
             variant=copy.deepcopy(self.cnn);variant['train'][key]=value
             with self.assertRaises(ValueError):comparison.paired_compatible(self.control,variant)
 
+    def test_unexpected_gradient_clipping_and_runtime_drift_rejected(self):
+        variant = copy.deepcopy(self.cnn)
+        variant['train']['gradient_clip_val'] = 1
+        with self.assertRaisesRegex(ValueError, 'Unexpected inherited gradient clipping'):
+            comparison.paired_compatible(self.control, variant)
+        variant = copy.deepcopy(self.cnn)
+        variant['train']['environment']['torch'] = '2.11.0+cu130'
+        with self.assertRaisesRegex(ValueError, 'Unmatched training environment torch'):
+            comparison.paired_compatible(self.control, variant)
+
     def test_noise_and_sample_metadata_rejected(self):
         variant=copy.deepcopy(self.cnn);variant['eval'][SETS[1]]['summary']['args']['seed']=1
         with self.assertRaisesRegex(ValueError,'Unmatched evaluation seed'):

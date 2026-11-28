@@ -34,6 +34,7 @@ def audit(root, model, *, full=False):
     require(t['git_commit']==SOURCE and not t['git_dirty'],'Wrong training source')
     require(t['seed']==0 and not t['early_stopping_enabled'] and t['optimizer']=='Adam' and t['learning_rate']==.001,
             'Wrong seed/stopping/optimizer')
+    require(t['gradient_clip_val'] == (1 if model == 'LSTM' else 0), 'Wrong inherited gradient clipping')
     fixed=dict(model=model,simu_name='train8k_s0',to_load=total,per_valid=.25,ep=epochs_count,bs=8,loss='cosine',
                scaler='linear',eeg_snr=5,n_times=500,checkpoint_monitor='validation_loss',require_cuda=True,
                num_workers=4,pin_memory=True,persistent_workers=True,prefetch_factor=1,devices=1,precision='32-true',
