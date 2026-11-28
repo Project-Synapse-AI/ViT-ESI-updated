@@ -23,6 +23,7 @@ import json
 import os
 import platform
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -40,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SIMU = ROOT / "simulation/fsaverage/constrained/standard_1020/fsav_994/simu"
 FINGERPRINTS = ROOT / "data_generation/fingerprints"
 PROFILE_PATH = ROOT / "kaggle/training_profile.json"
+DEEPSIF_PROFILE_PATH = ROOT / "kaggle/deepsif_training_profile.json"
 
 # Exactly the generator settings in data_generation/FROZEN_DATASETS.md.
 DATASETS = {
@@ -62,8 +64,9 @@ class Job:
             json.dump(self.manifest, f, indent=2)
 
     def run(self, stage, command, cwd=ROOT):
-        print(f"\n=== {stage}: {' '.join(shlex.quote(str(c)) for c in command)}", flush=True)
         record = {"stage": stage, "command": [str(c) for c in command], "started_utc": _now()}
+        started = time.monotonic()
+        print(f"\n=== {record['started_utc']} {stage}: {' '.join(shlex.quote(str(c)) for c in command)}", flush=True)
         self.manifest["stages"].append(record)
         self.save()
         log_path = self.out / "logs" / f"{stage}.log"
@@ -82,8 +85,9 @@ class Job:
             finally:
                 stopped.set()
                 monitor.join(timeout=12)
-        record.update(finished_utc=_now(), returncode=proc.returncode)
+        record.update(finished_utc=_now(), elapsed_s=round(time.monotonic() - started, 2), returncode=proc.returncode)
         self.save()
+        print("STAGE_END " + json.dumps(record), flush=True)
         if proc.returncode != 0:
             raise SystemExit(f"HARD STOP: stage '{stage}' failed (exit {proc.returncode}); see {log_path}")
 
@@ -177,20 +181,33 @@ def generate(job, name, n):
     job.run(f"fingerprint_{name}", command)
 
 
-def train(job, model, n_load, epochs, extra):
-    profile = json.loads(PROFILE_PATH.read_text())
+def file_sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
+    profile_path = DEEPSIF_PROFILE_PATH if model == "DEEPSIF" else PROFILE_PATH
+    profile = json.loads(profile_path.read_text())
+    if model == "DEEPSIF" and (
+        profile["num_workers"] != 4 or not profile["persistent_workers"]
+        or profile["batch_size"] != 8 or profile["devices"] != 1 or profile["precision"] != "32-true"
+        or not profile.get("benchmark_sha256")
+    ):
+        raise SystemExit("HARD STOP: expected a parity-qualified matched DeepSIF profile")
     locked = {"-num_workers", "-pin_memory", "-persistent_workers", "-prefetch_factor",
               "-devices", "-precision", "-batch_size", "--bs", "-n_epochs", "--ep",
               "-to_load", "-per_valid", "-eeg_snr", "-loss", "-scaler",
-              "-checkpoint_monitor", "-no_early_stop", "-resume", "-model"}
+              "-checkpoint_monitor", "-no_early_stop", "-resume", "-model", "-recovery_smoke_pause_epoch"}
     if any(str(arg).split("=", 1)[0] in locked for arg in extra):
         raise SystemExit("HARD STOP: extra arguments cannot override the frozen training profile/protocol")
     job.manifest["training_profile"] = profile
-    job.manifest["training_profile_sha256"] = hashlib.sha256(PROFILE_PATH.read_bytes()).hexdigest()
+    job.manifest["training_profile_sha256"] = file_sha256(profile_path)
     job.save()
     # Save checkpoints/logs into Kaggle output during training, including failures.
     results = job.out.resolve() / "training"
-    job.run(f"train_{model}", [
+    stage = f"train_{model}" + ("_pause" if pause else "_resume" if resume else "")
+    job.run(stage, [
         sys.executable, "main_train.py", "train8k_s0", "-results_path", str(results),
         "-simu_type", "sereega", "-source_space", "fsav_994", "-electrode_montage", "standard_1020",
         "-orientation", "constrained", "-model", model, "-loss", "cosine", "-scaler", "linear",
@@ -203,15 +220,52 @@ def train(job, model, n_load, epochs, extra):
         "-devices", str(profile["devices"]), "-precision", profile["precision"],
         *(["-pin_memory"] if profile["pin_memory"] else []),
         *(["-persistent_workers"] if profile["persistent_workers"] else []),
+        *(["-recovery_smoke_pause_epoch", "1"] if pause else []),
+        *(["-resume", str(resume)] if resume else []),
         "-leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-simu_folder", str(SIMU / "train8k_s0"),
         *extra,
     ], cwd=ROOT / "model_training")
-    if "Initializing distributed" in (job.out / "logs" / f"train_{model}.log").read_text():
+    if "Initializing distributed" in (job.out / "logs" / f"{stage}.log").read_text():
         raise SystemExit("HARD STOP: training ran distributed (more than one GPU); the protocol is single-GPU batch 8.")
     found =glob.glob(str(results / "**" / "trained_models" / f"{model}_model.pt"), recursive=True)
     if len(found) != 1:
         raise SystemExit(f"HARD STOP: expected one exported {model}_model.pt, found {found}")
     return Path(found[0])
+
+
+def recovery_smoke(job, n_load):
+    exported = train(job, "DEEPSIF", n_load, 2, [], pause=True)
+    run = exported.parents[1]
+    last = run / "pl_checkpoints/validation_loss/last.ckpt"
+    before = (run / "progress.jsonl").read_text().splitlines()
+    events = [json.loads(line) for line in before]
+    saved = [event for event in events if event["event"] == "checkpoint_save"]
+    if not last.is_file() or not saved or not any(event["event"] == "recovery_smoke_pause" for event in events):
+        raise SystemExit("HARD STOP: recoverable epoch checkpoint was not produced")
+    original = {"sha256": file_sha256(last), "step": saved[-1]["checkpoint_step"], "epoch": saved[-1]["checkpoint_epoch"]}
+    if original["epoch"] != 0 or original["step"] <= 0:
+        raise SystemExit("HARD STOP: recovery checkpoint did not stop after epoch one")
+    shutil.copy2(run / "run_manifest.json", job.out / "recovery_initial_manifest.json")
+    job.manifest["recovery"] = {"initial_checkpoint": original, "status": "checkpoint_saved"}
+    job.save()
+    print("RECOVERY_CHECKPOINT " + json.dumps(original), flush=True)
+    exported = train(job, "DEEPSIF", n_load, 2, [], resume=last)
+    resumed = [json.loads(line) for line in (run / "progress.jsonl").read_text().splitlines()[len(before):]]
+    start = next((event for event in resumed if event["event"] == "train_start"), {})
+    end = next((event for event in resumed if event["event"] == "train_end"), {})
+    validations = [event for event in resumed if event["event"] == "validation_end"]
+    recovery_manifest = json.loads((run / "run_manifest.json").read_text())
+    if (
+        not start.get("resumed") or start.get("step") != original["step"] or start.get("epoch") != 2
+        or end.get("step") != 2 * original["step"] or len(validations) != 1
+        or recovery_manifest["completed_epochs"] != 2 or not validations[0]["metrics"]
+    ):
+        raise SystemExit("HARD STOP: resumed training did not restore and finish at the expected epoch and step")
+    job.manifest["recovery"].update(status="passed", resumed_from_step=start["step"], completed_step=end["step"],
+                                    final_checkpoint_sha256=file_sha256(last),
+                                    exported_weights_sha256=file_sha256(exported))
+    job.save()
+    return exported
 
 
 def evaluate(job, model, ckpt, name, n, heldout, model_args):
@@ -237,6 +291,11 @@ def main():
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA unit checks before scientific stages")
     p.add_argument("--out", default="/kaggle/working/out")
     args = p.parse_args()
+    if args.model == "DEEPSIF" and args.job != "benchmark":
+        if args.train_args or args.eval_args or args.widepeak or args.a5_checks:
+            p.error("matched DeepSIF uses the frozen protocol and the two pinned synthetic evaluations")
+        if not DEEPSIF_PROFILE_PATH.is_file():
+            p.error("matched DeepSIF requires a parity-qualified benchmark profile before smoke or full training")
 
     smoke = args.job == "smoke"
     job = Job(args.out)
@@ -267,7 +326,10 @@ def main():
         generate(job, name, sizes[name])
     job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", "."])
 
-    ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else 100, shlex.split(args.train_args))
+    if smoke and args.model == "DEEPSIF":
+        ckpt = recovery_smoke(job, sizes["train8k_s0"])
+    else:
+        ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else 100, shlex.split(args.train_args))
     model_args = shlex.split(args.eval_args)
     results = {
         "heldout": evaluate(job, args.model, ckpt, "train8k_s0", sizes["train8k_s0"], True, model_args),
@@ -277,7 +339,8 @@ def main():
         results["widepeak2k_s2"] = evaluate(job, args.model, ckpt, "widepeak2k_s2", sizes["widepeak2k_s2"], False, model_args)
 
     run_dir = ckpt.parents[1]
-    job.manifest.update(results=results, checkpoint=str(ckpt.relative_to(run_dir)), finished_utc=_now(), status="passed")
+    job.manifest.update(results=results, checkpoint=str(ckpt.relative_to(run_dir)),
+                        checkpoint_sha256=file_sha256(ckpt), finished_utc=_now(), status="passed")
     job.save()
     print("\nRESULTS", json.dumps(results, indent=2))
 

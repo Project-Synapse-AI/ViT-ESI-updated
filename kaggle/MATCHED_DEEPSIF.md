@@ -1,3 +1,32 @@
 # Matched DeepSIF on Kaggle
 
-This runbook tracks #23. Start with the inherited four-worker FP32 configuration. Hold the frozen data, sample order, target tensors, noise, loss, validation rule and effective batch size fixed while testing execution settings. A profile is eligible for full training only after input and validation parity and a recovery smoke.
+[#23](https://github.com/Project-Synapse-AI/ViT-ESI-updated/issues/23) uses the inherited four-worker FP32 configuration as the incumbent. The benchmark separately records sample-ID, EEG and source-target digests, losses, and validation-output probes. The loader's NumPy noise stream belongs to the worker, so worker-count changes can change EEG values. Turning persistence off can also change the stream across epochs. Only parity-qualified profiles that preserve the incumbent worker count and persistence can be selected.
+
+## Notebook stages
+
+Use the immutable benchmark image recorded in the account's verified A5 notebook metadata. From the repository root with the Kaggle environment active:
+
+```powershell
+python kaggle/push_job.py --job benchmark --model DEEPSIF --title "matched deepsif issue23 benchmark" --docker-image $image --push
+python kaggle/push_job.py --job smoke --model DEEPSIF --title "matched deepsif issue23 recovery" --docker-image $image --push
+```
+
+The benchmark uses all 8,000 fingerprinted train files, the seed-0 split and batch 8. It screens worker count, pinning, persistence, and prefetch. The generator places the data on the notebook's local scratch storage. The benchmark measures warm throughput, transfer and compute, memory, and loader wait. Benchmark losses and fingerprints are for parity and timing. No patient data is needed in the notebook.
+
+The smoke requires a committed, parity-qualified DeepSIF profile. It pauses after epoch one, hashes the last checkpoint, resumes to epoch two in the same output directory, and evaluates the two synthetic smoke splits. The smoke verifies epoch, global step, validation, and output recovery. It does not establish identical worker RNG after a process restart. Keep a full scientific run in one session when it fits the measured budget.
+
+The full notebook uses the frozen 100-epoch protocol and both 2,000-sample evaluations. Confirm quota and the measured runtime against the notebook session cap and complete the team's post-smoke handoff before submitting.
+
+Stage logs, progress traces, resource heartbeats, manifests, and checkpoint hashes are saved under `out/`. Use `kaggle kernels logs --follow <owner>/<notebook>` and download the saved outputs after the run.
+
+## Clinical baselines
+
+```powershell
+python -m model_training.real_data.run_baselines --method sloreta --deepsif-root $deepsifRoot --out model_training/results/real_data/sloreta
+python -m model_training.real_data.run_baselines --method published-deepsif --deepsif-root $deepsifRoot --out model_training/results/real_data/published-deepsif
+python -m model_training.real_data.run_baselines --method matched-deepsif --deepsif-root $deepsifRoot --checkpoint $checkpoint --checkpoint-sha256 $weightsHash --out model_training/results/real_data/matched-deepsif
+```
+
+The sLORETA operator projects EEG and the lead field to the average-reference subspace, uses identity noise covariance and a uniform fixed-orientation source prior scaled to sensor rank, and applies `lambda2=0.04`. The implementation normalizes by the square root of the resolution diagonal. Its SVD reference and five known-source tests run before patient scoring. [MNE inverse documentation](https://mne.tools/stable/documentation/implementation.html#sloreta)
+
+The published 75-channel secondary reference pins the checkpoint, lead-field atlas ordering and README montage. The 75-channel training entry point at the weight-release revision and the 2022 architecture both specify an ELU after the spatial output layer. The newer generic README example uses the pre-ELU value and names a class absent from the pinned repository. Use the release-era 75-channel configuration and record that discrepancy. Strict weight loading and the shared evaluator check the model dimensions. The window-level electrode order remains the documented #22 assumption. [75-channel weight release](https://github.com/bfinl/DeepSIF/commit/c40fc8425cf301627f048f16ddd178b11d728cec) · [2022 paper](https://doi.org/10.1073/pnas.2201128119)

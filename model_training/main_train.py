@@ -177,7 +177,14 @@ def main():
         "-deterministic", action="store_true",
         help="require deterministic operations for verification (not used by the full baseline protocol)",
     )
+    parser.add_argument("-recovery_smoke_pause_epoch", type=int,
+                        help="Stop at a completed epoch boundary in a short recovery smoke")
     args = parser.parse_args()
+    if args.recovery_smoke_pause_epoch is not None and (
+        not args.plain_progress or not args.save_last_checkpoint or args.resume
+        or not 0 < args.recovery_smoke_pause_epoch < args.ep or args.ep > 2
+    ):
+        parser.error("recovery pause requires a fresh two-epoch smoke with progress and last checkpoint")
     if args.num_workers < 0 or args.prefetch_factor < 1:
         parser.error("num_workers must be nonnegative and prefetch_factor positive")
     if args.persistent_workers and args.num_workers == 0:
@@ -507,7 +514,7 @@ def main():
     # trainer
     if args.plain_progress:
         from ablation.plain_progress import PlainProgress
-        cbs.append(PlainProgress(Path(results_path) / "progress.jsonl"))
+        cbs.append(PlainProgress(Path(results_path) / "progress.jsonl", args.recovery_smoke_pause_epoch))
 
     trainer = pl.Trainer(
         accelerator=device.type,
