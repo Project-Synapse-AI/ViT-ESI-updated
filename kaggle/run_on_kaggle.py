@@ -36,6 +36,7 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 # Child Python processes write into a pipe; stream progress immediately instead of
 # waiting for Python's block buffer to fill.
 os.environ["PYTHONUNBUFFERED"] = "1"
+os.environ["VITESI_NOTEBOOK_TRACE"] = "1"
 
 ROOT = Path(__file__).resolve().parents[1]
 SIMU = ROOT / "simulation/fsaverage/constrained/standard_1020/fsav_994/simu"
@@ -81,6 +82,12 @@ class Job:
                     sys.stdout.flush()
                     log.write(line)
                     log.flush()
+                    marker, _, payload = line.partition(" ")
+                    if marker in {"SIMULATION_PROGRESS", "FINGERPRINT_PROGRESS", "EVAL_PROGRESS",
+                                  "TRAIN_PROGRESS", "DEEPSIF_BENCH"}:
+                        event = {"utc": _now(), "stage": stage, "kind": marker, "progress": json.loads(payload)}
+                        with (self.out / "progress.jsonl").open("a", encoding="utf-8") as stream:
+                            stream.write(json.dumps(event) + "\n")
                 proc.wait()
             finally:
                 stopped.set()

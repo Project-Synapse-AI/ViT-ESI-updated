@@ -239,6 +239,7 @@ else:
 ################## SIMULATION LOOP #########################################
 match_dict ={}
 tic = time.time()
+trace = os.environ.get("VITESI_NOTEBOOK_TRACE") == "1"
 for e in range(1,args.n_examples+1) :
     n_src = 0
     # to save data
@@ -380,6 +381,13 @@ for e in range(1,args.n_examples+1) :
         with open(md_json_file, 'w') as f : 
             json.dump(md_dict,f)
 
+
+    if trace and (e == 1 or e % 500 == 0 or e == args.n_examples):
+        elapsed = max(time.time() - tic, 1e-9)
+        print("SIMULATION_PROGRESS " + json.dumps({
+            "samples": e, "total": args.n_examples, "elapsed_s": elapsed,
+            "samples_per_s": e / elapsed, "eta_s": (args.n_examples - e) * elapsed / e,
+        }), flush=True)
 
 simu_time = time.time() -tic
 ################################################

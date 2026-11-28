@@ -89,6 +89,10 @@ def published_predictions(dataset, root):
         raise ValueError("Published 75-channel checkpoint SHA-256 mismatch")
     if sha256(root / "anatomy/fs_cortex_20k_region_mapping.mat") != dataset.atlas_sha256:
         raise ValueError("Published atlas does not match the frozen template")
+    gain_hash = next(entry["sha256"] for entry in dataset.manifest["template_inputs"]["files"]
+                     if entry["path"] == "anatomy/leadfield_75_20k.mat")
+    if sha256(root / "anatomy/leadfield_75_20k.mat") != gain_hash:
+        raise ValueError("Published lead field does not match the frozen sensor and source ordering")
     readme = (root / "model_weights/README.md").read_text(encoding="utf-8")
     order = re.search(r"75 channels \(`model_weights\.pt`\):\s*([^\r\n]+)", readme)
     if order is None or order[1].split(", ") != dataset.manifest["channel_order"]["labels_by_column"]:
@@ -120,7 +124,7 @@ def published_predictions(dataset, root):
             for key, eeg in dataset.windows.items()
         }
     return predictions, {
-        "checkpoint_sha256": PUBLISHED_WEIGHTS_SHA256, "source_commit": source,
+        "checkpoint_sha256": PUBLISHED_WEIGHTS_SHA256, "source_commit": source, "leadfield_sha256": gain_hash,
         "weight_release_commit": "c40fc8425cf301627f048f16ddd178b11d728cec",
         "architecture": "original 75-channel training entry point, ELU value_activation, 3 LSTM layers",
         "release_readme_discrepancy": "Generic example refers to unavailable MLPSpatialFilter2 and pre-ELU value",
