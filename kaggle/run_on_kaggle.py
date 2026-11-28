@@ -250,10 +250,11 @@ def main():
         job.run("a5_model_checks", [sys.executable, "model_training/ablation/test_a5_matched.py"])
 
     if args.job == "benchmark":
-        if args.model != "VIT" or args.train_args or args.eval_args or args.widepeak:
-            raise SystemExit("HARD STOP: benchmark uses fixed depth-6 VIT settings")
+        if args.model not in ("VIT", "DEEPSIF") or args.train_args or args.eval_args or args.widepeak:
+            raise SystemExit("HARD STOP: benchmark uses fixed ViTESI or matched DeepSIF settings")
+        script = "benchmark_deepsif.py" if args.model == "DEEPSIF" else "benchmark_training.py"
         generate(job, "train8k_s0", 8000)
-        job.run("benchmark", [sys.executable, "kaggle/benchmark_training.py",
+        job.run("benchmark", [sys.executable, f"kaggle/{script}",
                 "--simu-folder", str(SIMU / "train8k_s0"), "--out", str(job.out / "benchmark")])
         job.manifest.update(status="passed", finished_utc=_now(),
                             results=json.loads((job.out / "benchmark/benchmark.json").read_text()))
