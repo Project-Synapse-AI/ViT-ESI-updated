@@ -15,7 +15,7 @@ The benchmark uses all 8,000 fingerprinted train files, the seed-0 split and bat
 
 The smoke requires a committed, parity-qualified DeepSIF profile. It pauses after epoch one, hashes the last checkpoint, resumes to epoch two in the same output directory, and evaluates the two synthetic smoke splits. The smoke verifies epoch, global step, validation, and output recovery. It does not establish identical worker RNG after a process restart. Keep a full scientific run in one session when it fits the measured budget.
 
-The full notebook uses the frozen 100-epoch protocol and both 2,000-sample evaluations. Confirm quota and the measured runtime against the notebook session cap and complete the team's post-smoke handoff before submitting.
+The full notebook uses the frozen 100-epoch protocol and both 2,000-sample evaluations. It saves the best validation checkpoint and the resumable last checkpoint. DeepSIF skips the optional train-loss checkpoint to cut redundant writes. Confirm quota and the measured runtime against the notebook session cap and complete the team's post-smoke handoff before submitting.
 
 Stage logs, progress traces, resource heartbeats, manifests, and checkpoint hashes are saved under `out/`. Use `kaggle kernels logs --follow <owner>/<notebook>` and download the saved outputs after the run.
 
