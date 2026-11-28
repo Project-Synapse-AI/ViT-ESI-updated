@@ -46,11 +46,15 @@ def main():
     p.add_argument("--train-args", default="")
     p.add_argument("--eval-args", default="")
     p.add_argument("--widepeak", action="store_true")
+    p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA checks inside Kaggle")
     p.add_argument("--commit", default=None, help="commit to run (default: HEAD, must be on origin)")
     p.add_argument("--title", default=None, help="Kaggle notebook title; the slug is derived from it")
     p.add_argument("--out", default=None, help="folder to write (default: kaggle/build/<slug>, gitignored)")
+    p.add_argument("--docker-image", help="pin to the immutable image digest recorded by a reference run")
     p.add_argument("--push", action="store_true", help="submit with `kaggle kernels push`")
     args = p.parse_args()
+    if args.docker_image and not re.fullmatch(r"[^\s@]+@sha256:[a-f0-9]{64}", args.docker_image):
+        p.error("--docker-image must be an image reference with its sha256 digest")
 
     commit = args.commit or _git("rev-parse", "HEAD")
     if args.commit is None and _git("status", "--porcelain", "--untracked-files=no"):
@@ -72,6 +76,7 @@ def main():
         "TRAIN_ARGS": args.train_args,
         "EVAL_ARGS": args.eval_args,
         "WIDEPEAK": args.widepeak,
+        "A5_CHECKS": args.a5_checks,
     }
     nb = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     for cell in nb["cells"]:
@@ -95,6 +100,8 @@ def main():
         "kernel_sources": [],
         "model_sources": [],
     }
+    if args.docker_image:
+        metadata.update(docker_image=args.docker_image, docker_image_pinning_type="original")
     (out / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     print(f"built {out} for {user}/{slug} at {commit[:7]}")
 
