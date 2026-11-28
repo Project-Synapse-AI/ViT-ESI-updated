@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "dataset_id": "deepsif-ictal-p2-p3-v1",
+  "purpose": "exploratory_ictal_comparison",
+  "table_5_6_replay_status": "unverified_original_inputs",
+  "source": {
+    "repository": "https://github.com/bfinl/DeepSIF",
+    "commit": "03ccfd7525dcd74248af7787e78c5c21f4fbf143",
+    "examples_path": "ictal/examples",
+    "paper": "https://doi.org/10.1002/advs.202405246",
+    "brainforge_copy": {
+      "repository": "https://github.com/Project-BrainForge/ViT-ESI-updated",
+      "commit": "7480304c835d5142bd47c375aa9b6ab24d06a9a2",
+      "relationship": "Identical Git blobs for all six windows, both surfaces and both resection files."
+    }
+  },
+  "window_format": {
+    "stored_axes": [
+      "time",
+      "channel"
+    ],
+    "model_axes": [
+      "channel",
+      "time"
+    ],
+    "stored_dtype": "float64",
+    "sampling_hz": 500,
+    "sampling_evidence": "The released ictal example script uses 500 Hz, consistent with the ictal paper. The MAT windows carry no per-file sample rate metadata.",
+    "selection": "Use data1, data2 and data3 for each patient in that order. Absolute event times are unavailable.",
+    "preprocessing_at_freeze": "None. Preserve the released samples and column order. The shared evaluator in #24 defines any model-input transforms."
+  },
+  "channel_order": {
+    "status": "assumed_native_release_order",
+    "basis": "The DeepSIF example references electrode_75.mat and eval_real.py consumes columns as stored. The ordered template labels equal the public Figshare labels. The ictal MATs contain no per-window labels. Column identities and patient electrode registration are unverified at the recording level.",
+    "labels_by_column": [
+      "Fp1",
+      "F7",
+      "T7",
+      "T9",
+      "P7",
+      "O1",
+      "F3",
+      "C3",
+      "P3",
+      "Fpz",
+      "Fz",
+      "Cz",
+      "Pz",
+      "Fp2",
+      "F8",
+      "T8",
+      "T10",
+      "P8",
+      "O2",
+      "F4",
+      "C4",
+      "P4",
+      "Nz",
+      "Iz",
+      "F9",
+      "F10",
+      "TP11",
+      "TP12",
+      "P9",
+      "P10",
+      "Oz",
+      "FT9",
+      "TP9",
+      "FT7",
+      "TP7",
+      "AF7",
+      "F5",
+      "FC5",
+      "C5",
+      "CP5",
+      "P5",
+      "PO7",
+      "AF3",
+      "FC3",
+      "CP3",
+      "PO3",
+      "F1",
+      "FC1",
+      "C1",
+      "CP1",
+      "P1",
+      "AFz",
+      "FCz",
+      "CPz",
+      "POz",
+      "F2",
+      "FC2",
+      "C2",
+      "CP2",
+      "P2",
+      "AF4",
+      "FC4",
+      "CP4",
+      "PO4",
+      "AF8",
+      "F6",
+      "FC6",
+      "C6",
+      "CP6",
+      "P6",
+      "PO8",
+      "FT8",
+      "TP8",
+      "FT10",
+      "TP10"
+    ]
+  },
+  "coordinate_protocol": {
+    "frame": "Patient-specific Curry space",
+    "units": "mm",
+    "unit_evidence": "Inference from the Curry co-registration workflow and anatomical surface dimensions. No explicit unit field in the example MATs.",
+    "region_id_base": 0,
+    "region_count": 994,
+    "region_mapping_status": "Shared template convention supported by original DeepSIF workflow and identical template mapping and lead field. Independent patient-to-template registration is unavailable.",
+    "prediction_centroid": "In the same patient surface, mean the pos rows with rm equal to the predicted region ID.",
+    "reference_centroid": "Compute one mean pos per zero-based ID in resection_region using the same patient surface, then take the unweighted mean of those region centroids. The projected_resection points are retained for provenance."
+  },
+  "patients": {
+    "P2": {
+      "windows": [
+        {
+          "path": "ictal/examples/P2/sz_data/data1.mat",
+          "sha256": "4b8d64925275c4f90fe922d8d8fd8b843c9afeee56f54b94f10c0bda9ea11509",
+          "mat_fields": {
+            "data": [
+              500,
+              75
+            ]
+          }
+        },
+        {
+          "path": "ictal/examples/P2/sz_data/data2.mat",
+          "sha256": "392e8f42a03a4dfe3e81937c1e35021d2f6df771b46ed4e6f0db8b5355fed305",
+          "mat_fields": {
+            "data": [
+              500,
+              75
+            ]
+          }
+        },
+        {
+          "path": "ictal/examples/P2/sz_data/data3.mat",
+          "sha256": "b596cd81f6cb65c1c96f91f45693a19b52b34c3929e69b1aa5375db344ba68ad",
+          "mat_fields": {
+            "data": [
+              500,
+              75
+            ]
+          }
+        }
+      ],
+      "surface": {
+        "path": "ictal/examples/P2/anatomy/cortex_fs_in_curryspace.mat",
+        "sha256": "a1001bf81ed9151c6541cd38c4fcc25373c29ac9a87bc57dbd503ba3da037249",
+        "mat_fields": {
+          "pos": [
+            278043,
+            3
+          ],
+          "rm": [
+            1,
+            278043
+          ]
+        }
+      },
+      "resection_reference": {
+        "path": "ictal/examples/P2/anatomy/projected_resection_to_fs_cortex.mat",
+        "sha256": "e4baac9549b38b120708d83e9da9181c0c731a8587c319de12504578e958e07c",
+        "mat_fields": {
+          "resection_region": [
+            1,
+            26
+          ],
+          "projected_resection": [
+            1425,
+            3
+          ]
+        }
+      }
+    },
+    "P3": {
+      "windows": [
+        {
+          "path": "ictal/examples/P3/sz_data/data1.mat",
+          "sha256": "acec9351800c836edb493b48007446dee42a8e9ff5c31929d8b561541ee33ae8",
+          "mat_fields": {
+            "data": [
+              500,
+              75
+            ]
+          }
+        },
+        {
+          "path": "ictal/examples/P3/sz_data/data2.mat",
+          "sha256": "fb2ef41b5bd9e45d50a01ec91289e3fbc980b77b3a938df27f682b44e2a0e813",
+          "mat_fields": {
+            "data": [
+              500,
+              75
+            ]
+          }
+        },
+        {
+          "path": "ictal/examples/P3/sz_data/data3.mat",
+          "sha256": "a6dc98cd90aa55c0ea3246b1c14ae9b094058f2a8f99693df02b0b5c66995e48",
+          "mat_fields": {
+            "data": [
+              500,
+              75
+            ]
+          }
+        }
+      ],
+      "surface": {
+        "path": "ictal/examples/P3/anatomy/cortex_fs_in_curryspace.mat",
+        "sha256": "c002a5559085850c9f4690837af86c316fc62f940cbd31509316592d52afbbfc",
+        "mat_fields": {
+          "pos": [
+            255343,
+            3
+          ],
+          "rm": [
+            1,
+            255343
+          ]
+        }
+      },
+      "resection_reference": {
+        "path": "ictal/examples/P3/anatomy/projected_resection_to_fs_cortex.mat",
+        "sha256": "3ed0e84d4d7f99d30c010c157f827a308d94381c6e1ab60cbc6526da988343e0",
+        "mat_fields": {
+          "resection_region": [
+            1,
+            24
+          ],
+          "projected_resection": [
+            2774,
+            3
+          ]
+        }
+      }
+    }
+  },
+  "template_inputs": {
+    "repository": "https://github.com/Project-Synapse-AI/ViT-ESI-updated",
+    "commit": "7d650c124e48ae91cc1b8243964f03891b319e76",
+    "files": [
+      {
+        "path": "anatomy/electrode_75.mat",
+        "sha256": "5b28357423d5d045102260703b67d2614918f095cfe5283212e00a827a988507",
+        "mat_fields": {
+          "eloc75": [
+            1,
+            75
+          ]
+        }
+      },
+      {
+        "path": "anatomy/leadfield_75_20k.mat",
+        "sha256": "c93f566b46f1de2e6d02d9377221d90a425c8efc57ab07f51132b8905b200e66",
+        "mat_fields": {
+          "fwd": [
+            75,
+            994
+          ]
+        }
+      },
+      {
+        "path": "anatomy/fs_cortex_20k_region_mapping.mat",
+        "sha256": "5d697c7d6b283513f9bd17de439d6b5b3064b42b4db663633b714d74841cf0b9",
+        "mat_fields": {
+          "rm": [
+            1,
+            20484
+          ],
+          "nbs": [
+            1,
+            994
+          ]
+        }
+      }
+    ]
+  },
+  "interictal_provenance_only": {
+    "doi": "https://doi.org/10.6084/m9.figshare.19688043",
+    "version_api": "https://api.figshare.com/v2/articles/19688043/versions/1",
+    "file_id": 34969254,
+    "source_md5": "685119b65eb08606a8386893214e51e1",
+    "patient_ids_for_audit": [
+      2,
+      3
+    ],
+    "file": {
+      "path": "Patient_Spike_at_Peak.mat",
+      "sha256": "42c3caa2592400ea8bbf2f54a60d969da58dabadb5e554546fc18944674e2406",
+      "mat_fields": {
+        "spike_peak_data": [
+          20,
+          75
+        ],
+        "patient_id": [
+          1,
+          20
+        ],
+        "eloc": [
+          1,
+          75
+        ]
+      }
+    }
+  }
+}
