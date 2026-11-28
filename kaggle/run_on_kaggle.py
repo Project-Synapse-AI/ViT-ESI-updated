@@ -200,6 +200,8 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
         profile["num_workers"] != 4 or not profile["persistent_workers"]
         or profile["batch_size"] != 8 or profile["devices"] != 1 or profile["precision"] != "32-true"
         or not profile.get("benchmark_sha256")
+        or job.manifest["environment"]["gpu_used"] != [profile["gpu"]]
+        or job.manifest["environment"]["torch"] != profile["torch"]
     ):
         raise SystemExit("HARD STOP: expected a parity-qualified matched DeepSIF profile")
     locked = {"-num_workers", "-pin_memory", "-persistent_workers", "-prefetch_factor",
