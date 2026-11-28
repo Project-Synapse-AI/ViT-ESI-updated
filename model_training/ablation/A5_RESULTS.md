@@ -1,5 +1,28 @@
 # A5 interim results: matched CNN complete; LSTM pending
 
+## 2026-11-28 LSTM run and recovery
+
+The full LSTM295 run completed all 100 epochs and both 2,000-sample
+evaluations. Its selected epoch was 84 (one-based), with weights SHA-256
+`e200a02141b8b03d9b8769bdb1e8ac8f8d211540f43870ea3ede455bed2c3906`.
+Standalone independent-test results were 6.13907 mm LE, 0.814744 AUC,
+0.00428804 nMSE, 30.1507 dB PSNR and 26.28075 ms timing error. The standalone
+audit validated the CUDA checks, training and evaluation stages, sample
+counts, and exported checkpoint and weight hashes. The Drive copies passed
+read-back verification. [November run](https://www.kaggle.com/code/dasunwijethunga/a5-lstm295-workers4-s0)
+
+The November Kaggle image used Python 3.13.16 and PyTorch 2.11.0+cu130 with
+CUDA 13.0. The CNN and ViTESI control used Python 3.13.15 and PyTorch
+2.11.0+cu128 with CUDA 12.8. The November run remains a standalone result.
+The LSTM retains the inherited gradient clipping of 1. CNN and ViTESI use
+0. The paired auditor verifies and records this protocol difference.
+
+An LSTM smoke on the exact October image passed the standalone audit and
+matched the comparison package inventory. The full rerun was submitted using
+that image and the same scientific source and protocol. [Pinned rerun](https://www.kaggle.com/code/dasunwijethunga/a5-lstm295-workers4-s0-october-image)
+
+## Original October handoff
+
 The parameter-matched CNN completed100epochs and both2000-sample evaluations. Full-output and paired cross-source audits passed. This is a preliminary single-training-seed result, not a final outcome. The LSTM full run remains unsubmitted because of GPU quota; A5 and the dependent recurrent timing comparison remain open.
 
 ## Configuration and reference

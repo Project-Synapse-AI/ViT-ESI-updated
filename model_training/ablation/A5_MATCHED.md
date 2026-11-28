@@ -6,6 +6,13 @@ check suites and real-data smoke audits passed. The full100epoch CNN completed
 and passed full-output/paired audits; see [A5_RESULTS.md](A5_RESULTS.md).
 The LSTM full run is deferred for quota. A5 as a whole remains incomplete.
 
+Update, 2026-11-28. The first full LSTM run finished and passed independent
+audit. Kaggle had moved to a different Python and CUDA build. The matched
+comparison uses the full LSTM rerun on the same immutable October image as
+the CNN and six-layer ViTESI control. The image-pinned LSTM smoke passed.
+The LSTM uses inherited gradient clipping at 1, while CNN and ViTESI use 0.
+See [the run record](A5_RESULTS.md) for the standalone scores and links.
+
 Scientific source: `c5706f169bcda3d0693a17ce0d549bbd86660f8e`; smoke auditor
 and scheduling notes: `fa3bcd4`. Full CNN notebook:
 `dasunwijethunga/a5-cnn2604-workers4-s0`,version1. Exact command:
