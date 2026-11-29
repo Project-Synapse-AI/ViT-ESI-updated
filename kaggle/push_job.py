@@ -41,7 +41,7 @@ def _username():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing"], required=True)
+    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing", "resume-parity"], required=True)
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="")
     p.add_argument("--eval-args", default="")
@@ -53,8 +53,8 @@ def main():
     p.add_argument("--docker-image", help="pin to the immutable image digest recorded by a reference run")
     p.add_argument("--push", action="store_true", help="submit with `kaggle kernels push`")
     args = p.parse_args()
-    if args.job == "timing" and args.model != "DEEPSIF":
-        p.error("timing is defined for matched DeepSIF only")
+    if args.job in ("timing", "resume-parity") and args.model != "DEEPSIF":
+        p.error("timing and resume-parity are defined for matched DeepSIF only")
     if args.docker_image and not re.fullmatch(r"[^\s@]+@sha256:[a-f0-9]{64}", args.docker_image):
         p.error("--docker-image must be an image reference with its sha256 digest")
 

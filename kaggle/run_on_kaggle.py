@@ -194,7 +194,7 @@ def file_sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
+def train(job, model, n_load, epochs, extra, *, pause=False, resume=None, audit_path=None):
     profile_path = DEEPSIF_PROFILE_PATH if model == "DEEPSIF" else PROFILE_PATH
     profile = json.loads(profile_path.read_text())
     if model == "DEEPSIF" and (
@@ -208,7 +208,8 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
     locked = {"-num_workers", "-pin_memory", "-persistent_workers", "-prefetch_factor",
               "-devices", "-precision", "-batch_size", "--bs", "-n_epochs", "--ep",
               "-to_load", "-per_valid", "-eeg_snr", "-loss", "-scaler",
-              "-checkpoint_monitor", "-no_early_stop", "-resume", "-model", "-recovery_smoke_pause_epoch"}
+              "-checkpoint_monitor", "-no_early_stop", "-resume", "-model", "-recovery_smoke_pause_epoch",
+              "-epoch_rng", "-epoch_rng_audit"}
     if any(str(arg).split("=", 1)[0] in locked for arg in extra):
         raise SystemExit("HARD STOP: extra arguments cannot override the frozen training profile/protocol")
     job.manifest["training_profile"] = profile
@@ -217,6 +218,9 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
     # Save checkpoints/logs into Kaggle output during training, including failures.
     results = job.out.resolve() / "training"
     stage = f"train_{model}" + ("_pause" if pause else "_resume" if resume else "")
+    if audit_path:
+        results = results / audit_path
+        stage += f"_{audit_path}"
     job.run(stage, [
         sys.executable, "main_train.py", "train8k_s0", "-results_path", str(results),
         "-simu_type", "sereega", "-source_space", "fsav_994", "-electrode_montage", "standard_1020",
@@ -233,6 +237,7 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
         *(["-persistent_workers"] if profile["persistent_workers"] else []),
         *(["-recovery_smoke_pause_epoch", "1"] if pause else []),
         *(["-resume", str(resume)] if resume else []),
+        *(["-epoch_rng", "-epoch_rng_audit"] if audit_path in ("control", "split") else []),
         "-leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-simu_folder", str(SIMU / "train8k_s0"),
         *extra,
     ], cwd=ROOT / "model_training")
@@ -244,8 +249,8 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None):
     return Path(found[0])
 
 
-def recovery_smoke(job, n_load):
-    exported = train(job, "DEEPSIF", n_load, 2, [], pause=True)
+def recovery_smoke(job, n_load, *, audit_path=None):
+    exported = train(job, "DEEPSIF", n_load, 2, [], pause=True, audit_path=audit_path)
     run = exported.parents[1]
     last = run / "pl_checkpoints/validation_loss/last.ckpt"
     before = (run / "progress.jsonl").read_text().splitlines()
@@ -260,7 +265,7 @@ def recovery_smoke(job, n_load):
     job.manifest["recovery"] = {"initial_checkpoint": original, "status": "checkpoint_saved"}
     job.save()
     print("RECOVERY_CHECKPOINT " + json.dumps(original), flush=True)
-    exported = train(job, "DEEPSIF", n_load, 2, [], resume=last)
+    exported = train(job, "DEEPSIF", n_load, 2, [], resume=last, audit_path=audit_path)
     resumed = [json.loads(line) for line in (run / "progress.jsonl").read_text().splitlines()[len(before):]]
     start = next((event for event in resumed if event["event"] == "train_start"), {})
     end = next((event for event in resumed if event["event"] == "train_end"), {})
@@ -279,6 +284,31 @@ def recovery_smoke(job, n_load):
     return exported
 
 
+def resume_parity(job, n_load):
+    import torch
+
+    legacy = train(job, "DEEPSIF", n_load, 2, [], audit_path="legacy")
+    control = train(job, "DEEPSIF", n_load, 2, [], audit_path="control")
+    split = recovery_smoke(job, n_load, audit_path="split")
+
+    def read(path):
+        checkpoint = path.parents[1] / "pl_checkpoints/validation_loss/last.ckpt"
+        return torch.load(checkpoint, map_location="cpu", weights_only=True)
+
+    baseline, continuous, resumed = map(read, (legacy, control, split))
+    for run in (continuous, resumed):
+        torch.testing.assert_close(baseline["state_dict"], run["state_dict"], rtol=1e-5, atol=1e-7)
+        torch.testing.assert_close(baseline["optimizer_states"], run["optimizer_states"], rtol=1e-5, atol=1e-7)
+    for name in ("workers", "batch_fingerprints", "torch"):
+        torch.testing.assert_close(continuous["epoch_rng"][name], resumed["epoch_rng"][name], rtol=0, atol=0, msg=name)
+    job.manifest["resume_parity"] = {
+        "batch_fingerprints_exact": True, "worker_and_parent_rng_exact": True,
+        "final_weights_and_optimizer_within_tolerance": True, "rtol": 1e-5, "atol": 1e-7,
+    }
+    job.save()
+    return split
+
+
 def evaluate(job, model, ckpt, name, n, heldout, model_args):
     tag = f"{name}_heldout" if heldout else name
     command = [sys.executable, "model_training/ablation/evaluate.py", name, "-root_simu", str(ROOT),
@@ -294,7 +324,7 @@ def evaluate(job, model, ckpt, name, n, heldout, model_args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing"], required=True)
+    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing", "resume-parity"], required=True)
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="", help="extra main_train.py flags, e.g. '-vit_depth 4'")
     p.add_argument("--eval-args", default="", help="matching evaluate.py flags, e.g. '-vit_depth 4'")
@@ -302,15 +332,15 @@ def main():
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA unit checks before scientific stages")
     p.add_argument("--out", default="/kaggle/working/out")
     args = p.parse_args()
-    if args.job == "timing" and args.model != "DEEPSIF":
-        p.error("timing is defined for matched DeepSIF only")
+    if args.job in ("timing", "resume-parity") and args.model != "DEEPSIF":
+        p.error("timing and resume-parity are defined for matched DeepSIF only")
     if args.model == "DEEPSIF" and args.job != "benchmark":
         if args.train_args or args.eval_args or args.widepeak or args.a5_checks:
             p.error("matched DeepSIF uses the frozen protocol and the two pinned synthetic evaluations")
         if not DEEPSIF_PROFILE_PATH.is_file():
             p.error("matched DeepSIF requires a parity-qualified benchmark profile before smoke or full training")
 
-    smoke = args.job == "smoke"
+    smoke = args.job in ("smoke", "resume-parity")
     job = Job(args.out)
     job.manifest["args"] = vars(args)
     job.save()
@@ -339,7 +369,9 @@ def main():
         generate(job, name, sizes[name])
     job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", "."])
 
-    if smoke and args.model == "DEEPSIF":
+    if args.job == "resume-parity":
+        ckpt = resume_parity(job, sizes["train8k_s0"])
+    elif smoke and args.model == "DEEPSIF":
         ckpt = recovery_smoke(job, sizes["train8k_s0"])
     else:
         epochs = 2 if args.job in ("smoke", "timing") else 100
