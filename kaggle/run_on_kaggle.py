@@ -11,6 +11,7 @@ The notebook clones this repo at a pinned commit and calls this script; everythi
   python kaggle/run_on_kaggle.py --job full  --model VIT --train-args "-vit_depth 4"
 
 smoke: 100 seed-0 training samples + 100 test2k_s1 samples, 2 epochs (checks the plumbing only).
+timing: two uninterrupted matched DeepSIF epochs on the full frozen splits, plus both full evaluations.
 full : the thesis protocol from #4 (8,000 loaded, 6,000 / 2,000 split, 100 epochs, batch 8, 5 dB,
        validation-loss checkpoint), scored on the held-out 2,000 and on test2k_s1.
 """
@@ -293,7 +294,7 @@ def evaluate(job, model, ckpt, name, n, heldout, model_args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--job", choices=["smoke", "full", "benchmark"], required=True)
+    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing"], required=True)
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="", help="extra main_train.py flags, e.g. '-vit_depth 4'")
     p.add_argument("--eval-args", default="", help="matching evaluate.py flags, e.g. '-vit_depth 4'")
@@ -301,6 +302,8 @@ def main():
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA unit checks before scientific stages")
     p.add_argument("--out", default="/kaggle/working/out")
     args = p.parse_args()
+    if args.job == "timing" and args.model != "DEEPSIF":
+        p.error("timing is defined for matched DeepSIF only")
     if args.model == "DEEPSIF" and args.job != "benchmark":
         if args.train_args or args.eval_args or args.widepeak or args.a5_checks:
             p.error("matched DeepSIF uses the frozen protocol and the two pinned synthetic evaluations")
@@ -339,7 +342,8 @@ def main():
     if smoke and args.model == "DEEPSIF":
         ckpt = recovery_smoke(job, sizes["train8k_s0"])
     else:
-        ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else 100, shlex.split(args.train_args))
+        epochs = 2 if args.job in ("smoke", "timing") else 100
+        ckpt = train(job, args.model, sizes["train8k_s0"], epochs, shlex.split(args.train_args))
     model_args = shlex.split(args.eval_args)
     results = {
         "heldout": evaluate(job, args.model, ckpt, "train8k_s0", sizes["train8k_s0"], True, model_args),

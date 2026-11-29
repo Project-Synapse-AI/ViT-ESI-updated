@@ -9,6 +9,7 @@ Use the immutable benchmark image recorded in the account's verified A5 notebook
 ```powershell
 python kaggle/push_job.py --job benchmark --model DEEPSIF --title "matched deepsif issue23 benchmark" --docker-image $image --push
 python kaggle/push_job.py --job smoke --model DEEPSIF --title "matched deepsif issue23 recovery" --docker-image $image --push
+python kaggle/push_job.py --job timing --model DEEPSIF --title "matched deepsif issue23 full size timing" --docker-image $image --push
 ```
 
 The benchmark uses all 8,000 fingerprinted train files, the seed-0 split and batch 8. It screens worker count, pinning, persistence, and prefetch. The generator places the data on the notebook's local scratch storage. The benchmark measures warm throughput, transfer and compute, memory, and loader wait. Benchmark losses and fingerprints are for parity and timing. No patient data is needed in the notebook.
@@ -16,6 +17,8 @@ The benchmark uses all 8,000 fingerprinted train files, the seed-0 split and bat
 Download the benchmark output and review the proposed profile with `python kaggle/select_deepsif_profile.py <downloaded-out-directory>`. It ranks eligible profiles by projected epoch time using 750 training batches and 250 validation batches. Save the reviewed output to `kaggle/deepsif_training_profile.json` and commit it before submitting smoke. The estimate covers the timed train and validation steps. Before full training, also account for setup, synthetic evaluation, checkpoint writes, packaging, and safety margin.
 
 The smoke requires a committed, parity-qualified DeepSIF profile. It pauses after epoch one, hashes the last checkpoint, resumes to epoch two in the same output directory, and evaluates the two synthetic smoke splits. The smoke verifies epoch, global step, validation, and output recovery. It does not establish identical worker RNG after a process restart. Keep a full scientific run in one session when it fits the measured budget.
+
+The timing notebook runs two uninterrupted epochs on the full 6,000/2,000 split using that same profile. It then scores both full 2,000-sample splits to measure final evaluation overhead. Use the second epoch as the steady-state timing observation and retain setup, checkpoint writes, evaluation and packaging in the session estimate. Its two-epoch weights are timing artifacts.
 
 The full notebook uses the frozen 100-epoch protocol and both 2,000-sample evaluations. It saves the best validation checkpoint and the resumable last checkpoint. DeepSIF skips the optional train-loss checkpoint to cut redundant writes. Confirm quota and the measured runtime against the notebook session cap and complete the team's post-smoke handoff before submitting.
 
