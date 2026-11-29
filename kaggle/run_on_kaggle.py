@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shlex
 import shutil
 import subprocess
@@ -44,6 +45,8 @@ SIMU = ROOT / "simulation/fsaverage/constrained/standard_1020/fsav_994/simu"
 FINGERPRINTS = ROOT / "data_generation/fingerprints"
 PROFILE_PATH = ROOT / "kaggle/training_profile.json"
 DEEPSIF_PROFILE_PATH = ROOT / "kaggle/deepsif_training_profile.json"
+DEEPSIF_SEGMENT_EPOCHS = 50
+DEEPSIF_BATCHES_PER_EPOCH = 750
 
 # Exactly the generator settings in data_generation/FROZEN_DATASETS.md.
 DATASETS = {
@@ -194,6 +197,91 @@ def file_sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def notebook_out(source):
+    if not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", source or ""):
+        raise ValueError("Expected the attached Kaggle notebook as owner/slug")
+    return Path("/kaggle/input/notebooks") / source / "out"
+
+
+def require_resume_parity(job, source):
+    path = notebook_out(source) / "job_manifest.json"
+    donor = json.loads(path.read_bytes())
+    parity = donor.get("resume_parity", {})
+    if (
+        donor["status"] != "passed" or donor["args"]["job"] != "resume-parity"
+        or donor["training_profile_sha256"] != file_sha256(DEEPSIF_PROFILE_PATH)
+        or not all(parity.get(key) is True for key in (
+            "batch_fingerprints_exact", "worker_and_parent_rng_exact", "final_weights_and_optimizer_within_tolerance"
+        ))
+    ):
+        raise ValueError("Attached notebook did not qualify checkpoint-resume parity")
+    job.manifest["parity_source"] = {"notebook": source, "manifest_sha256": file_sha256(path),
+                                     "commit": donor["environment"]["git_commit"]}
+    job.save()
+
+
+def write_segment_handoff(job, exported):
+    run = exported.parents[1]
+    manifest = json.loads((run / "run_manifest.json").read_bytes())
+    if manifest["completed_epochs"] != DEEPSIF_SEGMENT_EPOCHS:
+        raise ValueError("First segment did not complete the planned epoch boundary")
+    verify_segment_steps(run, start=0, end=DEEPSIF_SEGMENT_EPOCHS * DEEPSIF_BATCHES_PER_EPOCH)
+    best = Path(manifest["checkpoints"]["validation_loss"]["checkpoint"])
+    last = best.with_name("last.ckpt")
+    files = {path.relative_to(job.out.resolve()).as_posix(): file_sha256(path) for path in (last, best)}
+    record = {"completed_epochs": DEEPSIF_SEGMENT_EPOCHS, "files": files,
+              "last": last.relative_to(job.out.resolve()).as_posix(),
+              "source_commit": job.manifest["environment"]["git_commit"],
+              "training_profile_sha256": job.manifest["training_profile_sha256"],
+              "parity_source": job.manifest["parity_source"]}
+    (job.out / "segment_handoff.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    job.manifest.update(status="passed", finished_utc=_now(), segment_handoff=record)
+    job.save()
+    print("SEGMENT_HANDOFF " + json.dumps(record), flush=True)
+
+
+def restore_segment_handoff(job, source):
+    root = notebook_out(source)
+    donor = json.loads((root / "job_manifest.json").read_bytes())
+    path = root / "segment_handoff.json"
+    record = json.loads(path.read_bytes())
+    if (
+        donor["status"] != "passed" or donor["args"]["job"] != "segment-start"
+        or donor["segment_handoff"] != record or record["completed_epochs"] != DEEPSIF_SEGMENT_EPOCHS
+        or record["source_commit"] != job.manifest["environment"]["git_commit"]
+        or record["training_profile_sha256"] != file_sha256(DEEPSIF_PROFILE_PATH)
+        or record["parity_source"] != job.manifest["parity_source"]
+        or record["last"] not in record["files"] or len(record["files"]) != 2
+    ):
+        raise ValueError("Invalid checkpoint handoff for the second DeepSIF segment")
+    for relative, digest in record["files"].items():
+        relative = Path(relative)
+        if relative.is_absolute() or relative.parts[0] != "training" or ".." in relative.parts or relative.suffix != ".ckpt":
+            raise ValueError(f"Unexpected checkpoint path: {relative}")
+        source_file = root / relative
+        if file_sha256(source_file) != digest:
+            raise ValueError(f"Checkpoint hash mismatch: {relative}")
+        target = job.out / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_file, target)
+    job.manifest["checkpoint_handoff"] = {"notebook": source, "sha256": file_sha256(path), **record}
+    job.save()
+    return (job.out / record["last"]).resolve()
+
+
+def verify_segment_steps(run, *, start, end):
+    events = [json.loads(line) for line in (run / "progress.jsonl").read_text().splitlines()]
+    starts = [event for event in events if event["event"] == "train_start"]
+    endings = [event for event in events if event["event"] == "train_end"]
+    saves = [event for event in events if event["event"] == "checkpoint_save"]
+    if (
+        len(starts) != 1 or starts[0]["step"] != start or starts[0]["resumed"] != (start > 0)
+        or len(endings) != 1 or endings[0]["step"] != end
+        or not saves or saves[-1]["checkpoint_step"] != end
+    ):
+        raise ValueError("DeepSIF segment trace does not match the planned optimizer-step range")
+
+
 def train(job, model, n_load, epochs, extra, *, pause=False, resume=None, audit_path=None):
     profile_path = DEEPSIF_PROFILE_PATH if model == "DEEPSIF" else PROFILE_PATH
     profile = json.loads(profile_path.read_text())
@@ -209,7 +297,7 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None, audit_
               "-devices", "-precision", "-batch_size", "--bs", "-n_epochs", "--ep",
               "-to_load", "-per_valid", "-eeg_snr", "-loss", "-scaler",
               "-checkpoint_monitor", "-no_early_stop", "-resume", "-model", "-recovery_smoke_pause_epoch",
-              "-epoch_rng", "-epoch_rng_audit"}
+              "-epoch_rng", "-epoch_rng_audit", "-segment_after_epoch"}
     if any(str(arg).split("=", 1)[0] in locked for arg in extra):
         raise SystemExit("HARD STOP: extra arguments cannot override the frozen training profile/protocol")
     job.manifest["training_profile"] = profile
@@ -218,6 +306,7 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None, audit_
     # Save checkpoints/logs into Kaggle output during training, including failures.
     results = job.out.resolve() / "training"
     stage = f"train_{model}" + ("_pause" if pause else "_resume" if resume else "")
+    job_type = job.manifest["args"]["job"]
     if audit_path:
         results = results / audit_path
         stage += f"_{audit_path}"
@@ -238,6 +327,8 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None, audit_
         *(["-recovery_smoke_pause_epoch", "1"] if pause else []),
         *(["-resume", str(resume)] if resume else []),
         *(["-epoch_rng", "-epoch_rng_audit"] if audit_path in ("control", "split") else []),
+        *(["-epoch_rng"] if job_type in ("segment-start", "segment-finish") else []),
+        *(["-segment_after_epoch", str(DEEPSIF_SEGMENT_EPOCHS)] if job_type == "segment-start" else []),
         "-leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-simu_folder", str(SIMU / "train8k_s0"),
         *extra,
     ], cwd=ROOT / "model_training")
@@ -328,16 +419,22 @@ def evaluate(job, model, ckpt, name, n, heldout, model_args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing", "resume-parity"], required=True)
+    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing", "resume-parity",
+                                      "segment-start", "segment-finish"], required=True)
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="", help="extra main_train.py flags, e.g. '-vit_depth 4'")
     p.add_argument("--eval-args", default="", help="matching evaluate.py flags, e.g. '-vit_depth 4'")
     p.add_argument("--widepeak", action="store_true", help="also regenerate widepeak2k_s2 and score it (A3)")
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA unit checks before scientific stages")
     p.add_argument("--out", default="/kaggle/working/out")
+    p.add_argument("--parity-notebook")
+    p.add_argument("--handoff-notebook")
     args = p.parse_args()
-    if args.job in ("timing", "resume-parity") and args.model != "DEEPSIF":
-        p.error("timing and resume-parity are defined for matched DeepSIF only")
+    split = args.job in ("segment-start", "segment-finish")
+    if (split or args.job in ("timing", "resume-parity")) and args.model != "DEEPSIF":
+        p.error("timing and segmented jobs are defined for matched DeepSIF only")
+    if bool(args.parity_notebook) != split or bool(args.handoff_notebook) != (args.job == "segment-finish"):
+        p.error("split jobs require a parity notebook and segment-finish also requires the first segment")
     if args.model == "DEEPSIF" and args.job != "benchmark":
         if args.train_args or args.eval_args or args.widepeak or args.a5_checks:
             p.error("matched DeepSIF uses the frozen protocol and the two pinned synthetic evaluations")
@@ -349,6 +446,11 @@ def main():
     job.manifest["args"] = vars(args)
     job.save()
     environment(job)
+    resume = None
+    if split:
+        require_resume_parity(job, args.parity_notebook)
+        if args.job == "segment-finish":
+            resume = restore_segment_handoff(job, args.handoff_notebook)
     install(job)
     if args.a5_checks:
         if args.model not in ("1DCNN", "LSTM") or args.job == "benchmark":
@@ -369,6 +471,8 @@ def main():
 
     sizes = {name: (spec["smoke_n"] if smoke else spec["n"]) for name, spec in DATASETS.items()}
     names = ["train8k_s0", "test2k_s1"] + (["widepeak2k_s2"] if args.widepeak else [])
+    if args.job == "segment-start":
+        names = ["train8k_s0"]
     for name in names:
         generate(job, name, sizes[name])
     job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", "."])
@@ -379,7 +483,13 @@ def main():
         ckpt = recovery_smoke(job, sizes["train8k_s0"])
     else:
         epochs = 2 if args.job in ("smoke", "timing") else 100
-        ckpt = train(job, args.model, sizes["train8k_s0"], epochs, shlex.split(args.train_args))
+        ckpt = train(job, args.model, sizes["train8k_s0"], epochs, shlex.split(args.train_args), resume=resume)
+    if args.job == "segment-start":
+        write_segment_handoff(job, ckpt)
+        return
+    if args.job == "segment-finish":
+        verify_segment_steps(ckpt.parents[1], start=DEEPSIF_SEGMENT_EPOCHS * DEEPSIF_BATCHES_PER_EPOCH,
+                             end=100 * DEEPSIF_BATCHES_PER_EPOCH)
     model_args = shlex.split(args.eval_args)
     results = {
         "heldout": evaluate(job, args.model, ckpt, "train8k_s0", sizes["train8k_s0"], True, model_args),

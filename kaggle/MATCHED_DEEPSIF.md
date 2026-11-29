@@ -25,6 +25,15 @@ When the budget exceeds a single session, the resume-parity notebook tests savin
 
 The full notebook uses the frozen 100-epoch protocol and both 2,000-sample evaluations. It saves the best validation checkpoint and the resumable last checkpoint. DeepSIF skips the optional train-loss checkpoint to cut redundant writes. Confirm quota and the measured runtime against the notebook session cap and complete the team's post-smoke handoff before submitting.
 
+When split training is needed and the resume parity check passed, submit the two segments on the same code commit and image:
+
+```powershell
+python kaggle/push_job.py --job segment-start --model DEEPSIF --title "matched deepsif issue23 epochs 1 to 50" --docker-image $image --parity-notebook $parity --push
+python kaggle/push_job.py --job segment-finish --model DEEPSIF --title "matched deepsif issue23 epochs 51 to 100" --docker-image $image --parity-notebook $parity --handoff-notebook $firstSegment --push
+```
+
+Wait for the first notebook to finish with a passing handoff manifest. Its private output is attached to the second notebook. The runner verifies the latest checkpoint and best validation checkpoint by SHA-256 before restoring them. Segment two checks the restored optimizer-step boundary and runs both full evaluations after step 75,000.
+
 Stage logs, progress traces, resource heartbeats, manifests, and checkpoint hashes are saved under `out/`. Use `kaggle kernels logs --follow <owner>/<notebook>` and download the saved outputs after the run.
 
 ## Clinical baselines

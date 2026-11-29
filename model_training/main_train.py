@@ -181,6 +181,7 @@ def main():
                         help="Stop at a completed epoch boundary in a short recovery smoke")
     parser.add_argument("-epoch_rng", action="store_true", help="Save and restore persistent loader RNG state")
     parser.add_argument("-epoch_rng_audit", action="store_true", help="Fingerprint worker batches in the RNG smoke")
+    parser.add_argument("-segment_after_epoch", type=int, help="Checkpoint and end a split DeepSIF segment")
     args = parser.parse_args()
     if args.epoch_rng and (
         args.model.upper() != "DEEPSIF" or args.simu_type.upper() != "SEREEGA"
@@ -189,6 +190,11 @@ def main():
         parser.error("epoch RNG state is supported for one CUDA device with persistent DeepSIF SEREEGA workers")
     if args.epoch_rng_audit and (not args.epoch_rng or args.ep != 2):
         parser.error("worker fingerprint auditing is restricted to the two-epoch RNG smoke")
+    if args.segment_after_epoch is not None and (
+        not args.epoch_rng or not args.plain_progress or not args.save_last_checkpoint
+        or args.resume or args.ep != 100 or not 0 < args.segment_after_epoch < args.ep
+    ):
+        parser.error("a segment pause requires a fresh 100-epoch resumable run with tracing")
     if args.recovery_smoke_pause_epoch is not None and (
         not args.plain_progress or not args.save_last_checkpoint or args.resume
         or not 0 < args.recovery_smoke_pause_epoch < args.ep or args.ep > 2
@@ -539,7 +545,8 @@ def main():
     # trainer
     if args.plain_progress:
         from ablation.plain_progress import PlainProgress
-        cbs.append(PlainProgress(Path(results_path) / "progress.jsonl", args.recovery_smoke_pause_epoch))
+        pause_epoch = args.segment_after_epoch or args.recovery_smoke_pause_epoch
+        cbs.append(PlainProgress(Path(results_path) / "progress.jsonl", pause_epoch))
     if args.epoch_rng:
         cbs.append(rng_callback)
 

@@ -33,7 +33,8 @@ class PlainProgress(Callback):
     def on_train_epoch_end(self, trainer, pl_module):
         if self.stop_after_epochs == trainer.current_epoch + 1:
             trainer.should_stop = True
-            self.emit(trainer, "recovery_smoke_pause")
+            event = "segment_pause" if trainer.max_epochs > 2 else "recovery_smoke_pause"
+            self.emit(trainer, event)
 
     def on_save_checkpoint(self, trainer, pl_module, checkpoint):
         self.emit(trainer, "checkpoint_save", checkpoint_epoch=checkpoint["epoch"],
