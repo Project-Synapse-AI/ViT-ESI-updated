@@ -10,6 +10,11 @@ from pathlib import Path
 EPOCHS = 100
 STEPS_PER_EPOCH = 750
 METRICS = {"LE_mm", "AUC", "nMSE", "PSNR", "time_err_ms"}
+STAGES = {
+    "install", "build_model_folder", "train_DEEPSIF",
+    "generate_train8k_s0", "fingerprint_train8k_s0", "generate_test2k_s1", "fingerprint_test2k_s1",
+    "eval_train8k_s0_heldout", "eval_test2k_s1",
+}
 
 
 def estimate(out, profile_path):
@@ -22,7 +27,7 @@ def estimate(out, profile_path):
         or job["args"]["model"] != "DEEPSIF" or job["environment"]["git_dirty"]
         or job["training_profile"] != profile
         or job["training_profile_sha256"] != hashlib.sha256(profile_raw.replace(b"\r\n", b"\n")).hexdigest()
-        or "train_DEEPSIF" not in stages
+        or set(stages) != STAGES or len(stages) != len(job["stages"])
         or any(stage["returncode"] != 0 for stage in stages.values())
     ):
         raise ValueError("Expected a successful timing job on the locked DeepSIF profile")
