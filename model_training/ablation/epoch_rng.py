@@ -7,8 +7,17 @@ import random
 from lightning_fabric.utilities.seed import pl_worker_init_function
 import numpy as np
 import torch
-from pytorch_lightning.callbacks import Callback
+from pytorch_lightning.callbacks import Callback, ModelCheckpoint
 from torch.utils.data import default_collate, get_worker_info
+
+
+class LatestEpochCheckpoint(ModelCheckpoint):
+    """Keep last.ckpt current even when the validation score does not improve."""
+
+    def on_train_epoch_end(self, trainer, pl_module):
+        super().on_train_epoch_end(trainer, pl_module)
+        if self.save_last and self._last_global_step_saved != trainer.global_step:
+            self._save_last_checkpoint(trainer, self._monitor_candidates(trainer))
 
 
 @dataclass

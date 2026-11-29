@@ -491,7 +491,12 @@ def main():
     print(f"### best model path: {best_model_path} ###")
 
     # --------------------- TRAINING ------------------------#
-    checkpoint_callback = ModelCheckpoint(
+    checkpoint_type = ModelCheckpoint
+    if args.model.upper() == "DEEPSIF" and args.save_last_checkpoint:
+        from ablation.epoch_rng import LatestEpochCheckpoint
+
+        checkpoint_type = LatestEpochCheckpoint
+    checkpoint_callback = checkpoint_type(
         dirpath=f"{results_path}/pl_checkpoints/{args.checkpoint_monitor}",
         filename="{epoch}-{" + args.checkpoint_monitor + ":.6f}",
         monitor=args.checkpoint_monitor,

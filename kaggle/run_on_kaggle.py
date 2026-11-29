@@ -293,14 +293,18 @@ def resume_parity(job, n_load):
 
     def read(path):
         checkpoint = path.parents[1] / "pl_checkpoints/validation_loss/last.ckpt"
-        return torch.load(checkpoint, map_location="cpu", weights_only=True)
+        state = torch.load(checkpoint, map_location="cpu", weights_only=True)
+        if state["global_step"] != 20:
+            raise ValueError(f"Expected the epoch-two checkpoint: {checkpoint}")
+        return state
 
     baseline, continuous, resumed = map(read, (legacy, control, split))
     for run in (continuous, resumed):
         torch.testing.assert_close(baseline["state_dict"], run["state_dict"], rtol=1e-5, atol=1e-7)
         torch.testing.assert_close(baseline["optimizer_states"], run["optimizer_states"], rtol=1e-5, atol=1e-7)
-    for name in ("workers", "batch_fingerprints", "torch"):
-        torch.testing.assert_close(continuous["epoch_rng"][name], resumed["epoch_rng"][name], rtol=0, atol=0, msg=name)
+    for name in ("workers", "batch_fingerprints", "torch", "cuda", "numpy", "python"):
+        torch.testing.assert_close(continuous["epoch_rng"][name], resumed["epoch_rng"][name], rtol=0, atol=0,
+                                   msg=lambda message: f"{name}: {message}")
     job.manifest["resume_parity"] = {
         "batch_fingerprints_exact": True, "worker_and_parent_rng_exact": True,
         "final_weights_and_optimizer_within_tolerance": True, "rtol": 1e-5, "atol": 1e-7,
