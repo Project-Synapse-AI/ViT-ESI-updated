@@ -18,7 +18,7 @@ Download the benchmark output and review the proposed profile with `python kaggl
 
 The smoke requires a committed, parity-qualified DeepSIF profile. It pauses after epoch one, hashes the last checkpoint, resumes to epoch two in the same output directory, and evaluates the two synthetic smoke splits. The smoke verifies epoch, global step, validation, and output recovery. It does not establish identical worker RNG after a process restart. Keep a full scientific run in one session when it fits the measured budget.
 
-The timing notebook runs two uninterrupted epochs on the full 6,000/2,000 split using that same profile. It then scores both full 2,000-sample splits to measure final evaluation overhead. Use the second epoch as the steady-state timing observation and retain setup, checkpoint writes, evaluation and packaging in the session estimate. Its two-epoch weights are timing artifacts.
+The timing notebook runs two uninterrupted epochs on the full 6,000/2,000 split using that same profile. It then scores both full 2,000-sample splits to measure final evaluation overhead. After download, run `python kaggle/check_deepsif_timing.py <downloaded-out-directory>` to verify the traces and project the runtime for all stages. Add Kaggle packaging time and headroom when comparing with the session limit. Its two-epoch weights are timing artifacts.
 
 The full notebook uses the frozen 100-epoch protocol and both 2,000-sample evaluations. It saves the best validation checkpoint and the resumable last checkpoint. DeepSIF skips the optional train-loss checkpoint to cut redundant writes. Confirm quota and the measured runtime against the notebook session cap and complete the team's post-smoke handoff before submitting.
 
