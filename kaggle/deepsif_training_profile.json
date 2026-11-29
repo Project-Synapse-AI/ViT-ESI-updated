@@ -1,0 +1,49 @@
+{
+  "num_workers": 4,
+  "pin_memory": true,
+  "persistent_workers": true,
+  "prefetch_factor": 1,
+  "batch_size": 8,
+  "devices": 1,
+  "precision": "32-true",
+  "selected": "incumbent",
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu128",
+  "benchmark_commit": "6a8ef7644152ef4b598154b2460d9c4e4aeb3a39",
+  "benchmark_sha256": "a78f2d8fe8e02b514841c338f5c0a30a5ca2d18b2445b6c5f7b364fcfbe11e82",
+  "eligible_estimates": {
+    "incumbent": {
+      "profile": {
+        "num_workers": 4,
+        "pin_memory": true,
+        "persistent_workers": true,
+        "prefetch_factor": 1
+      },
+      "projected_epoch_s": 446.5556226874996,
+      "projected_100_epoch_h": 12.404322852430544,
+      "slow_repeat_100_epoch_h": 12.822293248480893
+    },
+    "no_pin": {
+      "profile": {
+        "num_workers": 4,
+        "pin_memory": false,
+        "persistent_workers": true,
+        "prefetch_factor": 1
+      },
+      "projected_epoch_s": 575.7812235273425,
+      "projected_100_epoch_h": 15.993922875759514,
+      "slow_repeat_100_epoch_h": 16.02312963519961
+    },
+    "prefetch2": {
+      "profile": {
+        "num_workers": 4,
+        "pin_memory": true,
+        "persistent_workers": true,
+        "prefetch_factor": 2
+      },
+      "projected_epoch_s": 579.4822060976559,
+      "projected_100_epoch_h": 16.096727947157106,
+      "slow_repeat_100_epoch_h": 16.268582259114602
+    }
+  }
+}
