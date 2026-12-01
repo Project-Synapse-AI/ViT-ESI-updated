@@ -4,7 +4,7 @@
 
 ## Notebook stages
 
-Use the immutable benchmark image recorded in the account's verified A5 notebook metadata. From the repository root with the Kaggle environment active:
+Submit with the benchmark image recorded in the verified A5 notebook metadata and check the actual runtime in the notebook output. From the repository root with the Kaggle environment active:
 
 ```powershell
 python kaggle/push_job.py --job benchmark --model DEEPSIF --title "matched deepsif issue23 benchmark" --docker-image $image --push
@@ -35,6 +35,14 @@ python kaggle/push_job.py --job segment-finish --model DEEPSIF --title "matched 
 Wait for the first notebook to finish with a passing handoff manifest. Its private output is attached to the second notebook. The runner verifies the latest checkpoint and best validation checkpoint by SHA-256 before restoring them. Segment two checks the restored optimizer-step boundary and runs both full evaluations after step 75,000.
 
 Stage logs, progress traces, resource heartbeats, manifests, and checkpoint hashes are saved under `out/`. Use `kaggle kernels logs --follow <owner>/<notebook>` and download the saved outputs after the run.
+
+## Restoring the matched runtime
+
+A later Kaggle continuation requested the same image digest in its local metadata, but the submitting CLI sent only the image-pinning mode. The notebook received PyTorch 2.11.0+cu130 and exited at the matched-profile check before training. The verified resume uses Python 3.13.15, PyTorch 2.11.0+cu128, CUDA 12.8, cuDNN 9.19.0 and one visible Tesla T4.
+
+The [passing recovery notebook](https://www.kaggle.com/code/dasunwijethunga/matched-deepsif-issue23-cu128-parity) creates an isolated Python environment from the first segment's package versions, uses Matplotlib's headless Agg backend, and validates CUDA before regenerating data. Its saved output includes `out/runtime/requirements-cu128.txt`, `out/runtime/setup.log` and the resume-parity manifest. Use the same bootstrap cell and interpreter for the [resumed experiment](https://www.kaggle.com/code/dasunwijethunga/matched-deepsif-issue23-epochs-51-to-100-cu128). Keep source commit `7596e2f` and the original notebook attachments for this continuation.
+
+The restored smoke matched the original worker states, batch fingerprints, weights, optimizer state, and both evaluation results. The parent NumPy state differed between the two fresh environments. The continuation restores that state from the original epoch-50 checkpoint. [Verification and quota record](https://github.com/Project-Synapse-AI/ViT-ESI-updated/issues/23#issuecomment-7300539266)
 
 ## Clinical baselines
 
