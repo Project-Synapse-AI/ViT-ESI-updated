@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 
 import numpy as np
 from scipy.io import loadmat
@@ -81,10 +82,19 @@ def fingerprint(simu_folder, n=None):
     if n is not None:
         keys = keys[:n]
     samples = []
+    trace = os.environ.get("VITESI_NOTEBOOK_TRACE") == "1"
+    started = time.monotonic()
     for i, key in enumerate(keys):
         md_name = os.path.basename(match[key]["md_json_file_name"].replace("\\", "/"))
         samples.append(sample_record(simu_folder, key, md_name))
-        if (i + 1) % 1000 == 0:
+        done = i + 1
+        if trace and (done == 1 or done % 1000 == 0 or done == len(keys)):
+            elapsed = max(time.monotonic() - started, 1e-9)
+            print("FINGERPRINT_PROGRESS " + json.dumps({
+                "samples": done, "total": len(keys), "elapsed_s": elapsed,
+                "samples_per_s": done / elapsed, "eta_s": (len(keys) - done) * elapsed / done,
+            }), flush=True)
+        elif not trace and done % 1000 == 0:
             print(f"  {i + 1} samples fingerprinted", flush=True)
     return {
         "simu_name": simu_name,

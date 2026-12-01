@@ -23,6 +23,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -140,6 +141,9 @@ def evaluate(model, ctx, *, loss="cosine", seed=0, device="cpu", indices=None, r
         indices = range(len(ds))
 
     rows = []
+    trace = os.environ.get("VITESI_NOTEBOOK_TRACE") == "1"
+    total = len(indices) if trace else None
+    started = time.monotonic()
     for n, k in enumerate(indices):
         if reseed:
             set_seed(seed + int(k))
@@ -176,7 +180,14 @@ def evaluate(model, ctx, *, loss="cosine", seed=0, device="cpu", indices=None, r
                 "overlap": bool(r["overlap"]),
             }
         )
-        if (n + 1) % 100 == 0:
+        done = n + 1
+        if trace and (done == 1 or done % 100 == 0 or done == total):
+            elapsed = max(time.monotonic() - started, 1e-9)
+            print("EVAL_PROGRESS " + json.dumps({
+                "samples": done, "total": total, "elapsed_s": elapsed,
+                "samples_per_s": done / elapsed, "eta_s": (total - done) * elapsed / done,
+            }), flush=True)
+        elif not trace and done % 100 == 0:
             print(f"  {n + 1} samples done")
     return pd.DataFrame(rows)
 

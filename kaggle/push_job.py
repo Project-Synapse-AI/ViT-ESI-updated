@@ -41,7 +41,8 @@ def _username():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--job", choices=["smoke", "full", "benchmark"], required=True)
+    p.add_argument("--job", choices=["smoke", "full", "benchmark", "timing", "resume-parity",
+                                      "segment-start", "segment-finish"], required=True)
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="")
     p.add_argument("--eval-args", default="")
@@ -51,8 +52,18 @@ def main():
     p.add_argument("--title", default=None, help="Kaggle notebook title; the slug is derived from it")
     p.add_argument("--out", default=None, help="folder to write (default: kaggle/build/<slug>, gitignored)")
     p.add_argument("--docker-image", help="pin to the immutable image digest recorded by a reference run")
+    p.add_argument("--parity-notebook", help="owner/slug of a passed DeepSIF resume-parity notebook")
+    p.add_argument("--handoff-notebook", help="owner/slug of the completed first DeepSIF segment")
     p.add_argument("--push", action="store_true", help="submit with `kaggle kernels push`")
     args = p.parse_args()
+    split = args.job in ("segment-start", "segment-finish")
+    if (split or args.job in ("timing", "resume-parity")) and args.model != "DEEPSIF":
+        p.error("timing and segmented jobs are defined for matched DeepSIF only")
+    if bool(args.parity_notebook) != split or bool(args.handoff_notebook) != (args.job == "segment-finish"):
+        p.error("split jobs require --parity-notebook, and segment-finish also requires --handoff-notebook")
+    sources = [value for value in (args.parity_notebook, args.handoff_notebook) if value]
+    if any(not re.fullmatch(r"[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", source) for source in sources):
+        p.error("notebook sources must be owner/slug references")
     if args.docker_image and not re.fullmatch(r"[^\s@]+@sha256:[a-f0-9]{64}", args.docker_image):
         p.error("--docker-image must be an image reference with its sha256 digest")
 
@@ -77,6 +88,8 @@ def main():
         "EVAL_ARGS": args.eval_args,
         "WIDEPEAK": args.widepeak,
         "A5_CHECKS": args.a5_checks,
+        "PARITY_NOTEBOOK": args.parity_notebook,
+        "HANDOFF_NOTEBOOK": args.handoff_notebook,
     }
     nb = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     for cell in nb["cells"]:
@@ -97,7 +110,7 @@ def main():
         "machine_shape": "NvidiaTeslaT4",
         "dataset_sources": [],
         "competition_sources": [],
-        "kernel_sources": [],
+        "kernel_sources": sources,
         "model_sources": [],
     }
     if args.docker_image:
