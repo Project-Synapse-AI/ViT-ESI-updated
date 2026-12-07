@@ -55,6 +55,20 @@ export PROJECT_ROOT=/path/to/ViT-ESI   # set this to your ViT-ESI folder
 
 ---
 
+## 185-electrode head model and real-data validation
+
+Besides the 75-electrode (standard 10-20) thesis setting, this repository contains the work on the 185-electrode montage of the
+ccepcoreg dataset:
+
+- [`headmodel_185/`](headmodel_185/README.md): builds the 185-electrode head model, leadfield and noise model.
+- [`kaggle_185/`](kaggle_185/README.md): data generation, training and evaluation pipelines of the 185-electrode models (run on Kaggle).
+- [`real_data_validation/`](real_data_validation/README.md): validation of the trained models on real stimulation recordings
+  (ccepcoreg), with the commands, environment variables and results.
+
+Data, trained checkpoints and generated outputs are not stored in the repository.
+
+---
+
 ## Project structure
 
 ```
@@ -69,6 +83,9 @@ ViT-ESI/
 │   ├── loaders.py               # Dataset loaders
 │   ├── models/                  # ViT, 1D-CNN, LSTM, DeepSIF
 │   └── load_data/               # Head model, folder structure
+├── headmodel_185/               # 185-electrode head model, leadfield, noise model
+├── kaggle_185/                  # 185-electrode data generation / training / evaluation pipelines
+├── real_data_validation/        # Validation on real ccepcoreg recordings
 ├── simulation/                  # Output of data generation (created when you run scripts)
 ├── requirements.txt
 └── README.md                    # This file
