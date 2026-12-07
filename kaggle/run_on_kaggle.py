@@ -13,6 +13,8 @@ The notebook clones this repo at a pinned commit and calls this script; everythi
 smoke: 100 seed-0 training samples + 100 test2k_s1 samples, 2 epochs (checks the plumbing only).
 full : the thesis protocol from #4 (8,000 loaded, 6,000 / 2,000 split, 100 epochs, batch 8, 5 dB,
        validation-loss checkpoint), scored on the held-out 2,000 and on test2k_s1.
+       --snr / --per-valid / --epochs change SNR, split and epochs for both training and scoring
+       (e.g. the 185-electrode report's 10 dB, 0.2 split); such runs are not comparable with #4.
 """
 
 import argparse
@@ -177,7 +179,7 @@ def generate(job, name, n):
     job.run(f"fingerprint_{name}", command)
 
 
-def train(job, model, n_load, epochs, extra):
+def train(job, model, n_load, epochs, extra, snr, per_valid):
     profile = json.loads(PROFILE_PATH.read_text())
     locked = {"-num_workers", "-pin_memory", "-persistent_workers", "-prefetch_factor",
               "-devices", "-precision", "-batch_size", "--bs", "-n_epochs", "--ep",
@@ -194,7 +196,7 @@ def train(job, model, n_load, epochs, extra):
         sys.executable, "main_train.py", "train8k_s0", "-results_path", str(results),
         "-simu_type", "sereega", "-source_space", "fsav_994", "-electrode_montage", "standard_1020",
         "-orientation", "constrained", "-model", model, "-loss", "cosine", "-scaler", "linear",
-        "-eeg_snr", "5", "-n_times", "500", "-per_valid", "0.25", "-to_load", str(n_load),
+        "-eeg_snr", str(snr), "-n_times", "500", "-per_valid", str(per_valid), "-to_load", str(n_load),
         "-n_epochs", str(epochs), "-batch_size", str(profile["batch_size"]), "-require_cuda",
         "-checkpoint_monitor", "validation_loss", "-save_comparison_checkpoint",
         "-plain_progress", "-save_last_checkpoint",
@@ -214,13 +216,13 @@ def train(job, model, n_load, epochs, extra):
     return Path(found[0])
 
 
-def evaluate(job, model, ckpt, name, n, heldout, model_args):
+def evaluate(job, model, ckpt, name, n, heldout, model_args, snr, per_valid):
     tag = f"{name}_heldout" if heldout else name
     command = [sys.executable, "model_training/ablation/evaluate.py", name, "-root_simu", str(ROOT),
                "-ckpt", str(ckpt), "-model", model, "-to_load", str(n), "-device", "cuda",
-               "-eeg_snr", "5", "-seed", "0", "-out", str(job.out / "eval" / tag), *model_args]
+               "-eeg_snr", str(snr), "-seed", "0", "-out", str(job.out / "eval" / tag), *model_args]
     if heldout:
-        command += ["-heldout", "-per_valid", "0.25"]
+        command += ["-heldout", "-per_valid", str(per_valid)]
     job.run(f"eval_{tag}", command)
     with open(job.out / "eval" / tag / "summary.json") as f:
         metrics = json.load(f)["metrics"]
@@ -235,8 +237,15 @@ def main():
     p.add_argument("--eval-args", default="", help="matching evaluate.py flags, e.g. '-vit_depth 4'")
     p.add_argument("--widepeak", action="store_true", help="also regenerate widepeak2k_s2 and score it (A3)")
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA unit checks before scientific stages")
+    p.add_argument("--snr", type=int, default=5,
+                   help="EEG SNR in dB for training and evaluation (protocol default 5; the 185-electrode report used 10)")
+    p.add_argument("--per-valid", type=float, default=0.25,
+                   help="validation fraction of train8k_s0 (protocol default 0.25; the 185-electrode report used 0.2)")
+    p.add_argument("--epochs", type=int, default=100, help="full-job epochs (smoke always uses 2)")
     p.add_argument("--out", default="/kaggle/working/out")
     args = p.parse_args()
+    if not 0 < args.per_valid < 1 or args.epochs < 1:
+        raise SystemExit("HARD STOP: --per-valid must be in (0, 1) and --epochs at least 1")
 
     smoke = args.job == "smoke"
     job = Job(args.out)
@@ -266,14 +275,16 @@ def main():
         generate(job, name, sizes[name])
     job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", "."])
 
-    ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else 100, shlex.split(args.train_args))
+    ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else args.epochs, shlex.split(args.train_args),
+                 args.snr, args.per_valid)
     model_args = shlex.split(args.eval_args)
+    scoring = dict(model_args=model_args, snr=args.snr, per_valid=args.per_valid)
     results = {
-        "heldout": evaluate(job, args.model, ckpt, "train8k_s0", sizes["train8k_s0"], True, model_args),
-        "test2k_s1": evaluate(job, args.model, ckpt, "test2k_s1", sizes["test2k_s1"], False, model_args),
+        "heldout": evaluate(job, args.model, ckpt, "train8k_s0", sizes["train8k_s0"], True, **scoring),
+        "test2k_s1": evaluate(job, args.model, ckpt, "test2k_s1", sizes["test2k_s1"], False, **scoring),
     }
     if args.widepeak:
-        results["widepeak2k_s2"] = evaluate(job, args.model, ckpt, "widepeak2k_s2", sizes["widepeak2k_s2"], False, model_args)
+        results["widepeak2k_s2"] = evaluate(job, args.model, ckpt, "widepeak2k_s2", sizes["widepeak2k_s2"], False, **scoring)
 
     run_dir = ckpt.parents[1]
     job.manifest.update(results=results, checkpoint=str(ckpt.relative_to(run_dir)), finished_utc=_now(), status="passed")
