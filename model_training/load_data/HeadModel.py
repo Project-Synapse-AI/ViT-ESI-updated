@@ -33,19 +33,48 @@ class ElectrodeSpace:
     """
 
     def __init__(self, folders, general_config_dict):
-        """ 
+        """
         - folders: FolderStructure object containing all the name of the folders
         - general_config_dict: dictionnary with information about simulation configuration
         """
 
-        # load the ch_source_sampling.mat file which contains basic information and data of the electrode space
-        electrode_info = load_mat(
-            f"{folders.model_folder}/ch_{general_config_dict['source_space']['src_sampling']}.mat")
+        montage_kind = general_config_dict['electrode_space']['electrode_montage']
 
-        self.n_electrodes = electrode_info['nb_channels']
-        self.positions = electrode_info['positions']
-        self.montage_kind = general_config_dict['electrode_space']['electrode_montage']
-        self.electrode_names = [k for k in electrode_info['names']]
+        # load the ch_source_sampling.mat file which contains basic information and data of the electrode space
+        ch_mat_path = f"{folders.model_folder}/ch_{general_config_dict['source_space']['src_sampling']}.mat"
+        if os.path.isfile(ch_mat_path):
+            electrode_info = load_mat(ch_mat_path)
+            self.n_electrodes = electrode_info['nb_channels']
+            self.positions = electrode_info['positions']
+            self.electrode_names = [k for k in electrode_info['names']]
+        else:
+            # Fallback (mirrors SourceSpace's anatomy/ fallback below): some setups only
+            # ship the `simu/` data (e.g. a dataset uploaded to Kaggle without the
+            # `model/` head-model folder). Build minimal electrode info from the
+            # repo-level anatomy file instead, matched by montage name.
+            repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+            fallback_candidates = []
+            if montage_kind == "standard_1020":
+                fallback_candidates.append(os.path.join(repo_root, "anatomy", "electrode_75.mat"))
+
+            fallback_path = next((p for p in fallback_candidates if os.path.isfile(p)), None)
+            if fallback_path is None:
+                raise FileNotFoundError(
+                    f"Could not find '{ch_mat_path}', and no repo-level electrode-info "
+                    f"fallback is known for montage '{montage_kind}'. "
+                    f"Tried: {fallback_candidates}"
+                )
+
+            from scipy.io import loadmat as _loadmat
+
+            m = _loadmat(fallback_path, struct_as_record=False, squeeze_me=True)
+            struct_key = next(k for k in m if not k.startswith("__"))
+            eloc = m[struct_key]
+            self.n_electrodes = len(eloc)
+            self.positions = np.array([[e.X, e.Y, e.Z] for e in eloc], dtype=float)
+            self.electrode_names = [str(e.labels) for e in eloc]
+
+        self.montage_kind = montage_kind
 
         # In "no-mne" mode we keep only lightweight descriptors.
         # If you need MNE objects, build them in a separate optional module.

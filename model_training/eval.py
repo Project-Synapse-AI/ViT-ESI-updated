@@ -4,6 +4,12 @@ modification august 2023 - to use with deepsif datasets (neural mass model based
 """
 
 import argparse
+import warnings
+
+# Per-sample, harmless: numpy-2 __array__ copy deprecation when assigning tensors into the metric arrays,
+# and PSNR divide-by-zero for the "gt" row (ground truth compared with itself). They flood the log.
+warnings.filterwarnings("ignore", category=DeprecationWarning, message=".*__array__ implementation.*")
+warnings.filterwarnings("ignore", category=RuntimeWarning, message="divide by zero encountered in scalar divide")
 import datetime
 import os
 import sys
@@ -347,12 +353,25 @@ else:
 fwd = np.asarray(fwd, dtype=np.float32)
 
 ## open neighbors file if it was already re-shaped
-if os.path.isfile(f"{folders.model_folder}/fs_cortex_neighbors_994.mat"):
+# Fallback to the repo-level anatomy/ copy when `folders.model_folder` (e.g. a
+# `model/` subfolder next to the simulation data) doesn't exist -- this is the
+# case for a dataset that only ships the `simu/` folder (e.g. uploaded to Kaggle).
+_repo_root_for_eval = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+_anatomy_region_mapping = os.path.join(
+    _repo_root_for_eval, "anatomy", "fs_cortex_20k_region_mapping.mat"
+)
+
+neighbors_cache_path = f"{folders.model_folder}/fs_cortex_neighbors_994.mat"
+region_mapping_path = f"{folders.model_folder}/fs_cortex_20k_region_mapping.mat"
+if not os.path.isfile(region_mapping_path) and os.path.isfile(_anatomy_region_mapping):
+    region_mapping_path = _anatomy_region_mapping
+
+if os.path.isfile(neighbors_cache_path):
     neighbors = (
-        loadmat(f"{folders.model_folder}/fs_cortex_neighbors_994.mat")["nbs"] - 1
+        loadmat(neighbors_cache_path)["nbs"] - 1
     )
 else:  # reshape and save otherwise
-    neighbors = loadmat(f"{folders.model_folder}/fs_cortex_20k_region_mapping.mat")[
+    neighbors = loadmat(region_mapping_path)[
         "nbs"
     ][0]
     ### reformater
@@ -367,9 +386,19 @@ else:  # reshape and save otherwise
 
     from scipy.io import savemat
 
-    savemat(
-        f"{folders.model_folder}/fs_cortex_neighbors_994.mat", {"nbs": neighbors_ref}
-    )
+    try:
+        # Cache the reshaped neighbors next to the simulation data for next time.
+        # `model_folder` may not exist or may be on a read-only mount (e.g. a
+        # Kaggle dataset input) -- the cache is just a speed optimization, so
+        # skip saving rather than crashing if we can't write it.
+        os.makedirs(folders.model_folder, exist_ok=True)
+        savemat(neighbors_cache_path, {"nbs": neighbors_ref})
+    except OSError:
+        pass
+
+    # Use the same (0-based, -1/-2 padded) array the cached-file branch above would load;
+    # without this `neighbors` stays the raw 1-D object array and utl.get_patch crashes.
+    neighbors = neighbors_ref - 1
 
 
 fs = general_config_dict["rec_info"]["fs"]
@@ -660,6 +689,10 @@ if "deep_sif" in methods:
     deep_sif = deep_sif_net(**net_parameters)
     _load_module_weights(deep_sif, deep_sif_model_path)
     deep_sif.eval()
+    # Forward pass on GPU when available (metrics stay on CPU), same as for EEGViT.
+    sif_device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    deep_sif.to(sif_device)
+    print(f"DeepSIF inference device: {sif_device}")
 
 if "eeg_vit" in methods:
     train_results_path = f"{results_path}/{train_dataset}"
@@ -713,6 +746,11 @@ if "eeg_vit" in methods:
     eeg_vit = vit_net(**net_parameters)
     _load_module_weights(eeg_vit, vit_model_path)
     eeg_vit.eval()
+    # The ViT forward is the only part of evaluation a GPU speeds up (metrics/IO are CPU); run it on
+    # the GPU when available and bring predictions back to CPU for the metric code.
+    vit_device = torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu")
+    eeg_vit.to(vit_device)
+    print(f"EEGViT inference device: {vit_device}")
 
 ##################################################################################################
 # to save metric values
@@ -750,7 +788,40 @@ if args.eval_simu_type.lower() == "sereega":
 c = 0
 nf=0
 overlapping_regions = 0
-for k in val_ds.indices:
+try:
+    from tqdm.auto import tqdm as _tqdm
+except ModuleNotFoundError:
+    _tqdm = lambda it, **kw: it
+
+# Reading each sample's .mat files from a mounted dataset is slow (latency-bound). Read the files of
+# upcoming samples in background threads purely to warm the OS page cache; the loop below still loads
+# and noises samples sequentially, so the RNG order -- and therefore the metrics -- are unchanged.
+from concurrent.futures import ThreadPoolExecutor
+
+_eval_indices = list(val_ds.indices)
+_WARM_AHEAD = 64
+_warm_ex = ThreadPoolExecutor(max_workers=8)
+_ds_inner = val_ds.dataset
+
+
+def _warm_file_cache(idx):
+    try:
+        sid = _ds_inner.ids[idx]
+        for d_ in (_ds_inner.eeg_dict, _ds_inner.src_dict):
+            with open(d_[sid], "rb") as f_:
+                f_.read()
+    except Exception:
+        pass  # best-effort only
+
+
+_can_warm = all(hasattr(_ds_inner, a_) for a_ in ("ids", "eeg_dict", "src_dict"))
+if _can_warm:
+    for _i in _eval_indices[:_WARM_AHEAD]:
+        _warm_ex.submit(_warm_file_cache, _i)
+
+for _pos, k in enumerate(_tqdm(_eval_indices, desc="Evaluating", total=len(_eval_indices))):
+    if _can_warm and _pos + _WARM_AHEAD < len(_eval_indices):
+        _warm_ex.submit(_warm_file_cache, _eval_indices[_pos + _WARM_AHEAD])
     M, j = val_ds.dataset[k]
     M, j = M.float(), j.float()
 
@@ -845,14 +916,14 @@ for k in val_ds.indices:
 
         elif method == "deep_sif":
             with torch.no_grad():
-                j_hat = deep_sif(M.unsqueeze(0)).squeeze()
+                j_hat = deep_sif(M.unsqueeze(0).to(sif_device)).squeeze().float().cpu()
             j_hat = rescale_prediction(
                 j_hat, M_unscaled, fwd, deep_sif_params["loss"], val_ds.dataset.max_src[k]
             )
 
         elif method == "eeg_vit":
             with torch.no_grad():
-                j_hat = eeg_vit(M.unsqueeze(0)).squeeze()
+                j_hat = eeg_vit(M.unsqueeze(0).to(vit_device)).squeeze().float().cpu()
             j_hat = rescale_prediction(
                 j_hat,
                 M_unscaled,
