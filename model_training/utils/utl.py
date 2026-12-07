@@ -75,16 +75,14 @@ def gfp_scaling(M, j_pred, G):
     # j_pred: estimated source distibution, unscaled
     # G: leadfield matrix
 
-    j_pred_scaled = torch.zeros_like(j_pred)
-    M_pred = G @ j_pred 
+    M_pred = G @ j_pred
 
-    for t in range(j_pred.shape[1]): #time instant by time instant
-        if torch.std(M_pred[:,t]) == 0: 
-            denom = 1
-        else : 
-            denom = torch.std(M_pred[:,t])
-        j_pred_scaled[:,t] = j_pred[:,t] * ( torch.std(M[:,t]) / denom ) #torch.std(M_pred[:,t]) )
-    
+    # Vectorized over all time instants (same maths as the per-timestep loop it replaces):
+    # scale_t = std(M[:, t]) / std(M_pred[:, t]), with std(M_pred[:, t]) == 0 replaced by 1.
+    std_pred = torch.std(M_pred, dim=0)
+    std_pred = torch.where(std_pred == 0, torch.ones_like(std_pred), std_pred)
+    j_pred_scaled = j_pred * (torch.std(M, dim=0) / std_pred)
+
     return j_pred_scaled
 
 
