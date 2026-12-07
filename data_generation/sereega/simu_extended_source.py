@@ -63,8 +63,11 @@ parser.add_argument("-interdev","--inter_sample_dev", type=float, nargs=3, defau
 
 # Other parameters
 parser.add_argument("-ds", "--dont_save", action="store_true", help = "Do not save the data")
-parser.add_argument("--seed", type=int, default=0,
-                    help="numpy random seed (default 0 = the previously hard-coded seed, same output)")
+parser.add_argument(
+    "--seed", type=int, default=0,
+    help="Random seed for this generation run (default 0 = the previously hard-coded seed, same output). "
+         "Use different seeds for train vs. test simulation runs so they draw independent samples.",
+)
 
 args = parser.parse_args()
 np.random.seed(args.seed)
