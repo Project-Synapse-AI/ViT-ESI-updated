@@ -19,3 +19,15 @@ model_training/trained_models/
 model_training/training_times.txt   
 # Kaggle notebook folders built by kaggle/push_job.py
 kaggle/build/
+
+# 185-electrode work and real-data validation: data, trained models and generated outputs stay out of git
+*.pt
+*.ckpt
+*.npz
+models_185/
+real_data_validation/outputs/
+headmodel_185/outputs/
+anatomy/*_185*.mat
+anatomy/noise_model_185.mat
+experiments/
+*.docx
