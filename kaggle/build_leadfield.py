@@ -119,7 +119,11 @@ def main():
         G = G - G.mean(axis=0, keepdims=True)
 
     # ---- checks (report Table 2)
-    head_to_mri = mne.transforms.invert_transform(mne.read_trans(trans))
+    head_to_mri = mne.read_trans(trans)  # fsaverage-trans.fif may be stored in either direction
+    if head_to_mri["from"] != mne.io.constants.FIFF.FIFFV_COORD_HEAD:
+        head_to_mri = mne.transforms.invert_transform(head_to_mri)
+    if head_to_mri["from"] != mne.io.constants.FIFF.FIFFV_COORD_HEAD or head_to_mri["to"] != mne.io.constants.FIFF.FIFFV_COORD_MRI:
+        stop(f"unexpected transform {head_to_mri}")
     pos_head = np.array([ch["loc"][:3] for ch in info["chs"]])
     pos_mri = mne.transforms.apply_trans(head_to_mri, pos_head)
     scalp = [s for s in model if s["id"] == mne.io.constants.FIFF.FIFFV_BEM_SURF_ID_HEAD][0]
