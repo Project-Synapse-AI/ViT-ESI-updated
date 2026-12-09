@@ -4,6 +4,7 @@ Build a Kaggle notebook for one job and (optionally) submit it with the Kaggle C
   python kaggle/push_job.py --job smoke --model VIT --push
   python kaggle/push_job.py --job full --model VIT --title "vitesi calib vit"          # build only, hand over
   python kaggle/push_job.py --job full --model VIT --train-args "-vit_depth 4" --eval-args "-vit_depth 4" --title "a4 depth4"
+  python kaggle/push_job.py --job full --model VIT --snr 10 --per-valid 0.2 --epochs 20 --title "vitesi 75 10db"
 
 The notebook clones the public repo at --commit (default: this checkout's HEAD, which must be
 pushed and clean) and runs kaggle/run_on_kaggle.py. Without --push it only writes the folder
@@ -47,6 +48,9 @@ def main():
     p.add_argument("--eval-args", default="")
     p.add_argument("--widepeak", action="store_true")
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA checks inside Kaggle")
+    p.add_argument("--snr", type=int, default=5, help="EEG SNR (dB) for training and scoring")
+    p.add_argument("--per-valid", type=float, default=0.25, help="validation fraction of train8k_s0")
+    p.add_argument("--epochs", type=int, default=100, help="full-job epochs (smoke always uses 2)")
     p.add_argument("--commit", default=None, help="commit to run (default: HEAD, must be on origin)")
     p.add_argument("--title", default=None, help="Kaggle notebook title; the slug is derived from it")
     p.add_argument("--out", default=None, help="folder to write (default: kaggle/build/<slug>, gitignored)")
@@ -77,6 +81,9 @@ def main():
         "EVAL_ARGS": args.eval_args,
         "WIDEPEAK": args.widepeak,
         "A5_CHECKS": args.a5_checks,
+        "SNR": args.snr,
+        "PER_VALID": args.per_valid,
+        "EPOCHS": args.epochs,
     }
     nb = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     for cell in nb["cells"]:
