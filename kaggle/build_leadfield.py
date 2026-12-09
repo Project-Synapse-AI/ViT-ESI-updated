@@ -23,7 +23,7 @@ distance, rank, condition number) and writes, into --out:
 Which electrodes to use is a research decision and is NOT made here: pass the montage and any
 channels to drop (--exclude) or an exact ordered channel list (--keep-file).
 
-  python kaggle/build_leadfield.py --name 128 --montage GSN-HydroCel-128 --exclude Cz --out /kaggle/working/lf
+  python kaggle/build_leadfield.py --name 128 --montage GSN-HydroCel-128 --expect 128 --out /kaggle/working/lf
 """
 
 import argparse
@@ -64,6 +64,7 @@ def main():
     # ---- electrodes
     montage = mne.channels.make_standard_montage(a.montage)
     available = list(montage.ch_names)
+    print(f"{a.montage} channels ({len(available)}): {' '.join(available)}")
     if a.keep_file:
         names = [l.strip() for l in Path(a.keep_file).read_text().splitlines() if l.strip()]
         missing = [n for n in names if n not in available]
