@@ -39,6 +39,19 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 os.environ["PYTHONUNBUFFERED"] = "1"
 
 ROOT = Path(__file__).resolve().parents[1]
+# Electrode setups. "75" is the repo's frozen setup (anatomy/leadfield_75_20k.mat). The others
+# are built at run time by kaggle/build_leadfield.py (fsaverage, 3-layer BEM, average reference,
+# as in the 185-electrode report) and get their own montage folder, so the frozen 75-electrode
+# data are never overwritten.
+ELECTRODE_SETUPS = {
+    "75": None,
+    "32": {"montage": "GSN-HydroCel-32", "exclude": "Cz", "expect": 32},
+    "128": {"montage": "GSN-HydroCel-128", "exclude": "", "expect": 128},
+}
+# Set in main() from --electrodes.
+MONTAGE = "standard_1020"
+LEADFIELD = ROOT / "anatomy/leadfield_75_20k.mat"
+ELECTRODE_MAT = None  # None: build_model_folder.py's default (anatomy/electrode_75.mat)
 SIMU = ROOT / "simulation/fsaverage/constrained/standard_1020/fsav_994/simu"
 FINGERPRINTS = ROOT / "data_generation/fingerprints"
 PROFILE_PATH = ROOT / "kaggle/training_profile.json"
@@ -168,15 +181,44 @@ def generate(job, name, n):
     spec = DATASETS[name]
     job.run(f"generate_{name}", [
         sys.executable, "data_generation/sereega/simu_extended_source.py", "-sin", name, "-ne", str(n),
-        "-mk", "standard_1020", "-ss", "fsav_994", "-o", "constrained", "-sn", "fsaverage", "-rf", str(ROOT),
-        "--leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-fs", "500", "-d", "1000",
+        "-mk", MONTAGE, "-ss", "fsav_994", "-o", "constrained", "-sn", "fsaverage", "-rf", str(ROOT),
+        "--leadfield_mat", str(LEADFIELD), "-fs", "500", "-d", "1000",
         "-af", str(ROOT / "anatomy"), *spec["args"],
     ])
     command = [sys.executable, "data_generation/fingerprint_dataset.py", "check", str(SIMU / name),
                "-ref", str(FINGERPRINTS / f"{name}.json.gz")]
     if n != spec["n"]:
         command += ["-n", str(n)]
+    if MONTAGE != "standard_1020":
+        # Same seeds -> the sources must equal the frozen 75-electrode sets; only the EEG is new.
+        command += ["-sources_only"]
     job.run(f"fingerprint_{name}", command)
+    if MONTAGE != "standard_1020":
+        (job.out / "fingerprints").mkdir(exist_ok=True)
+        job.run(f"fingerprint_make_{name}", [sys.executable, "data_generation/fingerprint_dataset.py", "make",
+                str(SIMU / name), "-out", str(job.out / "fingerprints" / f"{MONTAGE}_{name}.json.gz")])
+
+
+def setup_electrodes(job, electrodes):
+    """Point every stage at the chosen electrode setup; build its leadfield if it is not the frozen 75."""
+    global MONTAGE, LEADFIELD, ELECTRODE_MAT, SIMU
+    spec = ELECTRODE_SETUPS[electrodes]
+    if spec is not None:
+        MONTAGE = f"egi{electrodes}"
+        lf_dir = job.out / "leadfield"
+        command = [sys.executable, "kaggle/build_leadfield.py", "--name", electrodes, "--montage", spec["montage"],
+                   "--expect", str(spec["expect"]), "--reference", "average", "--out", str(lf_dir)]
+        if spec["exclude"]:
+            command += ["--exclude", spec["exclude"]]
+        job.run(f"leadfield_{electrodes}", command)
+        LEADFIELD = lf_dir / f"leadfield_{electrodes}_20k.mat"
+        ELECTRODE_MAT = lf_dir / f"electrode_{electrodes}.mat"
+        SIMU = ROOT / f"simulation/fsaverage/constrained/{MONTAGE}/fsav_994/simu"
+    job.manifest["electrodes"] = {
+        "setup": electrodes, "montage_folder": MONTAGE, "spec": spec, "leadfield": str(LEADFIELD),
+        "leadfield_sha256": hashlib.sha256(Path(LEADFIELD).read_bytes()).hexdigest(),
+    }
+    job.save()
 
 
 def train(job, model, n_load, epochs, extra, snr, per_valid):
@@ -194,7 +236,7 @@ def train(job, model, n_load, epochs, extra, snr, per_valid):
     results = job.out.resolve() / "training"
     job.run(f"train_{model}", [
         sys.executable, "main_train.py", "train8k_s0", "-results_path", str(results),
-        "-simu_type", "sereega", "-source_space", "fsav_994", "-electrode_montage", "standard_1020",
+        "-simu_type", "sereega", "-source_space", "fsav_994", "-electrode_montage", MONTAGE,
         "-orientation", "constrained", "-model", model, "-loss", "cosine", "-scaler", "linear",
         "-eeg_snr", str(snr), "-n_times", "500", "-per_valid", str(per_valid), "-to_load", str(n_load),
         "-n_epochs", str(epochs), "-batch_size", str(profile["batch_size"]), "-require_cuda",
@@ -205,7 +247,7 @@ def train(job, model, n_load, epochs, extra, snr, per_valid):
         "-devices", str(profile["devices"]), "-precision", profile["precision"],
         *(["-pin_memory"] if profile["pin_memory"] else []),
         *(["-persistent_workers"] if profile["persistent_workers"] else []),
-        "-leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-simu_folder", str(SIMU / "train8k_s0"),
+        "-leadfield_mat", str(LEADFIELD), "-simu_folder", str(SIMU / "train8k_s0"),
         *extra,
     ], cwd=ROOT / "model_training")
     if "Initializing distributed" in (job.out / "logs" / f"train_{model}.log").read_text():
@@ -220,7 +262,8 @@ def evaluate(job, model, ckpt, name, n, heldout, model_args, snr, per_valid):
     tag = f"{name}_heldout" if heldout else name
     command = [sys.executable, "model_training/ablation/evaluate.py", name, "-root_simu", str(ROOT),
                "-ckpt", str(ckpt), "-model", model, "-to_load", str(n), "-device", "cuda",
-               "-eeg_snr", str(snr), "-seed", "0", "-out", str(job.out / "eval" / tag), *model_args]
+               "-eeg_snr", str(snr), "-seed", "0", "-out", str(job.out / "eval" / tag),
+               "-leadfield_mat", str(LEADFIELD), "-electrode_montage", MONTAGE, *model_args]
     if heldout:
         command += ["-heldout", "-per_valid", str(per_valid)]
     job.run(f"eval_{tag}", command)
@@ -242,6 +285,8 @@ def main():
     p.add_argument("--per-valid", type=float, default=0.25,
                    help="validation fraction of train8k_s0 (protocol default 0.25; the 185-electrode report used 0.2)")
     p.add_argument("--epochs", type=int, default=100, help="full-job epochs (smoke always uses 2)")
+    p.add_argument("--electrodes", choices=list(ELECTRODE_SETUPS), default="75",
+                   help="electrode setup (75 = frozen repo leadfield; others are built with kaggle/build_leadfield.py)")
     p.add_argument("--out", default="/kaggle/working/out")
     args = p.parse_args()
     if not 0 < args.per_valid < 1 or args.epochs < 1:
@@ -253,13 +298,14 @@ def main():
     job.save()
     environment(job)
     install(job)
+    setup_electrodes(job, args.electrodes)
     if args.a5_checks:
         if args.model not in ("1DCNN", "LSTM") or args.job == "benchmark":
             raise SystemExit("A5 checks require a CNN/LSTM scientific job")
         job.run("a5_model_checks", [sys.executable, "model_training/ablation/test_a5_matched.py"])
 
     if args.job == "benchmark":
-        if args.model != "VIT" or args.train_args or args.eval_args or args.widepeak:
+        if args.model != "VIT" or args.train_args or args.eval_args or args.widepeak or args.electrodes != "75":
             raise SystemExit("HARD STOP: benchmark uses fixed depth-6 VIT settings")
         generate(job, "train8k_s0", 8000)
         job.run("benchmark", [sys.executable, "kaggle/benchmark_training.py",
@@ -273,7 +319,8 @@ def main():
     names = ["train8k_s0", "test2k_s1"] + (["widepeak2k_s2"] if args.widepeak else [])
     for name in names:
         generate(job, name, sizes[name])
-    job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", "."])
+    job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", ".",
+            "-montage", MONTAGE, *(["-electrode_mat", str(ELECTRODE_MAT)] if ELECTRODE_MAT else [])])
 
     ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else args.epochs, shlex.split(args.train_args),
                  args.snr, args.per_valid)

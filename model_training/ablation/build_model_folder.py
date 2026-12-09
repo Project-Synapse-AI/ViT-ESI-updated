@@ -25,7 +25,7 @@ import numpy as np
 from scipy.io import loadmat, savemat
 
 
-def build(root, subject="fsaverage", montage="standard_1020", src="fsav_994"):
+def build(root, subject="fsaverage", montage="standard_1020", src="fsav_994", electrode_mat=None):
     anatomy = os.path.join(root, "anatomy")
     model_dir = os.path.join(root, "simulation", subject, "constrained", montage, src, "model")
     os.makedirs(model_dir, exist_ok=True)
@@ -50,7 +50,16 @@ def build(root, subject="fsaverage", montage="standard_1020", src="fsav_994"):
         neighbors_ref[r, : len(nbs)] = nbs
     savemat(os.path.join(model_dir, "fs_cortex_neighbors_994.mat"), {"nbs": neighbors_ref})
 
-    eloc = loadmat(os.path.join(anatomy, "electrode_75.mat"))["eloc75"][0]
+    # Default: the 75-channel file. Other setups pass the electrode_<N>.mat written by
+    # kaggle/build_leadfield.py (one struct array, same X/Y/Z mm convention).
+    if electrode_mat is None:
+        eloc = loadmat(os.path.join(anatomy, "electrode_75.mat"))["eloc75"][0]
+    else:
+        m = loadmat(electrode_mat)
+        keys = [k for k in m if k.startswith("eloc")]
+        if len(keys) != 1:
+            raise KeyError(f"expected one eloc* struct in {electrode_mat}, found {keys}")
+        eloc = m[keys[0]][0]
     names = [str(e["labels"][0]) for e in eloc]
     positions = np.array(
         [[float(e["X"][0, 0]), float(e["Y"][0, 0]), float(e["Z"][0, 0])] for e in eloc]
@@ -68,5 +77,6 @@ if __name__ == "__main__":
     p.add_argument("-root", default=".", help="repo root (contains anatomy/ and simulation/)")
     p.add_argument("-subject", default="fsaverage")
     p.add_argument("-montage", default="standard_1020")
+    p.add_argument("-electrode_mat", default=None, help="electrode .mat for non-75 setups (default anatomy/electrode_75.mat)")
     a = p.parse_args()
-    build(os.path.abspath(a.root), a.subject, a.montage)
+    build(os.path.abspath(a.root), a.subject, a.montage, electrode_mat=a.electrode_mat)
