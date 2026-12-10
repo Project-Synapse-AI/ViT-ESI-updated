@@ -28,6 +28,9 @@ import numpy as np
 from scipy.io import loadmat
 
 RTOL = 1e-6
+# Average-referenced EEG sums to zero, so its stored sum is only rounding noise (below 1e-15 of abs_sum) and
+# cannot be compared relatively. Below this fraction of abs_sum, a sum counts as zero.
+ZERO_SUM = 1e-12
 STAT_NAMES = ["sum", "abs_sum", "l2", "max", "min"]
 
 
@@ -97,6 +100,14 @@ def fingerprint(simu_folder, n=None):
     }
 
 
+def _stats_match(a, b):
+    """Every statistic within RTOL, except that two sums which are both zero up to rounding also match."""
+    if len(a) != len(b):
+        return False
+    start = 1 if all(abs(x[0]) <= ZERO_SUM * x[1] for x in (a, b)) else 0
+    return np.allclose(a[start:], b[start:], rtol=RTOL, atol=0)
+
+
 def compare(ref, new, n=None):
     problems = []
     for k in ("rec_info", "n_sources", "n_electrodes"):
@@ -115,8 +126,10 @@ def compare(ref, new, n=None):
         for field in ("key", "structure", "eeg_shape", "jact_shape"):
             if a[field] != b[field]:
                 bad.append(field)
-        for field in ("md_floats", "eeg_stats", "jact_stats"):
-            if len(a[field]) != len(b[field]) or not np.allclose(a[field], b[field], rtol=RTOL, atol=0):
+        if len(a["md_floats"]) != len(b["md_floats"]) or not np.allclose(a["md_floats"], b["md_floats"], rtol=RTOL, atol=0):
+            bad.append("md_floats")
+        for field in ("eeg_stats", "jact_stats"):
+            if not _stats_match(a[field], b[field]):
                 bad.append(field)
         if bad:
             problems.append(f"sample {i} ({a['key']}): {', '.join(bad)} differ")
