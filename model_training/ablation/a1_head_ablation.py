@@ -180,6 +180,7 @@ def main():
     p.add_argument("-mode", default="zero", choices=["zero", "mean"])
     p.add_argument("-mean_simu", default="train8k_s0", help="mean mode: set whose training split gives the head means")
     p.add_argument("-n_mean", type=int, default=2000, help="mean mode: training samples used for the means")
+    p.add_argument("-mean_to_load", type=int, default=8000, help="mean mode: samples in -mean_simu (smaller only for smokes)")
     p.add_argument("-leadfield_mat", default=str(MT_DIR.parent / "anatomy" / "leadfield_75_20k.mat"))
     p.add_argument("-vit_embed_dim", type=int, default=256)
     p.add_argument("-vit_depth", type=int, default=6)
@@ -212,7 +213,7 @@ def main():
         with torch.no_grad():
             fast = model(x0)
         mean_heads = MeanHeads(model)
-        mctx = load_context(args.root_simu, args.mean_simu, 8000, args.eeg_snr, args.leadfield_mat)
+        mctx = load_context(args.root_simu, args.mean_simu, args.mean_to_load, args.eeg_snr, args.leadfield_mat)
         held = set(heldout_indices(len(mctx.dataset), 0.25))
         train_idx = [k for k in range(len(mctx.dataset)) if k not in held][: args.n_mean]
         print(f"recording head means on {len(train_idx)} training samples of {args.mean_simu}")

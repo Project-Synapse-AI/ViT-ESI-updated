@@ -13,6 +13,8 @@ The notebook clones this repo at a pinned commit and calls this script; everythi
 smoke: 100 seed-0 training samples + 100 test2k_s1 samples, 2 epochs (checks the plumbing only).
 full : the thesis protocol from #4 (8,000 loaded, 6,000 / 2,000 split, 100 epochs, batch 8, 5 dB,
        validation-loss checkpoint), scored on the held-out 2,000 and on test2k_s1.
+       --electrodes 185 swaps the head model only; sources, seeds and protocol stay the same.
+       --epochs changes only the epoch count.
 """
 
 import argparse
@@ -47,6 +49,16 @@ DATASETS = {
     "test2k_s1": {"n": 2000, "smoke_n": 100, "args": ["--seed", "1"]},
     "widepeak2k_s2": {"n": 2000, "smoke_n": 100, "args": ["-c", "425", "-interdev", "0.5", "0.765", "0.02", "--seed", "2"]},
 }
+# 75 = the original montage used by the #4-#7 ablations; 185 = the ccepcoreg electrodes (data_generation/headmodels/185).
+# Same generator settings and seeds, so both use the same simulated brain sources; only the leadfield differs.
+HEADS = {
+    75: {"leadfield": ROOT / "anatomy/leadfield_75_20k.mat", "electrodes": ROOT / "anatomy/electrode_75.mat",
+         "fingerprints": FINGERPRINTS},
+    185: {"leadfield": ROOT / "data_generation/headmodels/185/leadfield_185_20k.mat",
+          "electrodes": ROOT / "data_generation/headmodels/185/electrode_185.mat",
+          "fingerprints": FINGERPRINTS / "185"},
+}
+HEAD = HEADS[75]  # main() selects it from --electrodes
 # requirements.txt minus torch/torchvision/torchaudio, which come with the Kaggle image (recorded in the manifest).
 EXTRA_PACKAGES = ["pytorch-lightning>=2.2,<3", "mne>=1.6,<2", "colorednoise>=2.2,<3"]
 
@@ -167,11 +179,11 @@ def generate(job, name, n):
     job.run(f"generate_{name}", [
         sys.executable, "data_generation/sereega/simu_extended_source.py", "-sin", name, "-ne", str(n),
         "-mk", "standard_1020", "-ss", "fsav_994", "-o", "constrained", "-sn", "fsaverage", "-rf", str(ROOT),
-        "--leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-fs", "500", "-d", "1000",
+        "--leadfield_mat", str(HEAD["leadfield"]), "-fs", "500", "-d", "1000",
         "-af", str(ROOT / "anatomy"), *spec["args"],
     ])
     command = [sys.executable, "data_generation/fingerprint_dataset.py", "check", str(SIMU / name),
-               "-ref", str(FINGERPRINTS / f"{name}.json.gz")]
+               "-ref", str(HEAD["fingerprints"] / f"{name}.json.gz")]
     if n != spec["n"]:
         command += ["-n", str(n)]
     job.run(f"fingerprint_{name}", command)
@@ -182,7 +194,7 @@ def train(job, model, n_load, epochs, extra):
     locked = {"-num_workers", "-pin_memory", "-persistent_workers", "-prefetch_factor",
               "-devices", "-precision", "-batch_size", "--bs", "-n_epochs", "--ep",
               "-to_load", "-per_valid", "-eeg_snr", "-loss", "-scaler",
-              "-checkpoint_monitor", "-no_early_stop", "-resume", "-model"}
+              "-checkpoint_monitor", "-no_early_stop", "-resume", "-model", "-leadfield_mat", "-simu_folder"}
     if any(str(arg).split("=", 1)[0] in locked for arg in extra):
         raise SystemExit("HARD STOP: extra arguments cannot override the frozen training profile/protocol")
     job.manifest["training_profile"] = profile
@@ -203,7 +215,7 @@ def train(job, model, n_load, epochs, extra):
         "-devices", str(profile["devices"]), "-precision", profile["precision"],
         *(["-pin_memory"] if profile["pin_memory"] else []),
         *(["-persistent_workers"] if profile["persistent_workers"] else []),
-        "-leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-simu_folder", str(SIMU / "train8k_s0"),
+        "-leadfield_mat", str(HEAD["leadfield"]), "-simu_folder", str(SIMU / "train8k_s0"),
         *extra,
     ], cwd=ROOT / "model_training")
     if "Initializing distributed" in (job.out / "logs" / f"train_{model}.log").read_text():
@@ -218,7 +230,8 @@ def evaluate(job, model, ckpt, name, n, heldout, model_args):
     tag = f"{name}_heldout" if heldout else name
     command = [sys.executable, "model_training/ablation/evaluate.py", name, "-root_simu", str(ROOT),
                "-ckpt", str(ckpt), "-model", model, "-to_load", str(n), "-device", "cuda",
-               "-eeg_snr", "5", "-seed", "0", "-out", str(job.out / "eval" / tag), *model_args]
+               "-eeg_snr", "5", "-seed", "0", "-leadfield_mat", str(HEAD["leadfield"]),
+               "-out", str(job.out / "eval" / tag), *model_args]
     if heldout:
         command += ["-heldout", "-per_valid", "0.25"]
     job.run(f"eval_{tag}", command)
@@ -227,20 +240,60 @@ def evaluate(job, model, ckpt, name, n, heldout, model_args):
     return {"n": metrics["n"], **{k: v["mean"] for k, v in metrics.items() if isinstance(v, dict)}}
 
 
+def a3_peak_position(job, model, ckpt, n, model_args):
+    job.run("a3_peak_position", [
+        sys.executable, "model_training/ablation/a3_peak_position.py", "widepeak2k_s2", "-root_simu", str(ROOT),
+        "-run", f"{model}={ckpt}", "-to_load", str(n), "-device", "cuda", "-eeg_snr", "5", "-seed", "0",
+        "-leadfield_mat", str(HEAD["leadfield"]), "-out", str(job.out / "a3"), *model_args])
+
+
+def a1_head_ablation(job, ckpt, n_test, n_train, smoke):
+    for mode in ("zero", "mean"):
+        command = [sys.executable, "model_training/ablation/a1_head_ablation.py", "test2k_s1", "-root_simu", str(ROOT),
+                   "-ckpt", str(ckpt), "-to_load", str(n_test), "-device", "cuda", "-eeg_snr", "5", "-seed", "0",
+                   "-leadfield_mat", str(HEAD["leadfield"]), "-mode", mode, "-out", str(job.out / "a1" / mode)]
+        if smoke:
+            command += ["-only", "intact,L0_all,L0_H0", "-mean_to_load", str(n_train), "-n_mean", "20"]
+        job.run(f"a1_{mode}", command)
+
+
 def main():
+    global HEAD
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--job", choices=["smoke", "full", "benchmark"], required=True)
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="", help="extra main_train.py flags, e.g. '-vit_depth 4'")
     p.add_argument("--eval-args", default="", help="matching evaluate.py flags, e.g. '-vit_depth 4'")
+    p.add_argument("--epochs", type=int, default=100,
+                   help="epochs for a full job (default 100, the thesis protocol)")
     p.add_argument("--widepeak", action="store_true", help="also regenerate widepeak2k_s2 and score it (A3)")
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA unit checks before scientific stages")
+    p.add_argument("--electrodes", type=int, choices=sorted(HEADS), default=75, help="head model (default 75)")
+    p.add_argument("--a1", action="store_true", help="after training, run the attention-head ablation (6-layer VIT only)")
+    p.add_argument("--a3", action="store_true", help="after training, score per-patch peak position (needs --widepeak)")
     p.add_argument("--out", default="/kaggle/working/out")
     args = p.parse_args()
+    if args.epochs < 1 or (args.epochs != 100 and args.job != "full"):
+        p.error("--epochs must be positive and applies only to full jobs")
+
+    if args.a1 and (args.model != "VIT" or args.train_args or args.eval_args):
+        p.error("--a1 needs the default 6-layer attention VIT")
+    if args.a3 and not args.widepeak:
+        p.error("--a3 needs --widepeak")
+    if args.job == "benchmark" and (args.electrodes != 75 or args.a1 or args.a3):
+        p.error("the benchmark is fixed to the 75-electrode depth-6 VIT")
+    if args.a5_checks and args.electrodes != 75:
+        p.error("--a5-checks is for 75 electrodes; 185 runs test_185_matched.py automatically")
+    HEAD = HEADS[args.electrodes]
 
     smoke = args.job == "smoke"
     job = Job(args.out)
     job.manifest["args"] = vars(args)
+    job.save()
+    job.manifest["head_model"] = {
+        "n_electrodes": args.electrodes,
+        **{k: {"path": str(HEAD[k].relative_to(ROOT)), "sha256": hashlib.sha256(HEAD[k].read_bytes()).hexdigest()}
+           for k in ("leadfield", "electrodes")}}
     job.save()
     environment(job)
     install(job)
@@ -248,6 +301,9 @@ def main():
         if args.model not in ("1DCNN", "LSTM") or args.job == "benchmark":
             raise SystemExit("A5 checks require a CNN/LSTM scientific job")
         job.run("a5_model_checks", [sys.executable, "model_training/ablation/test_a5_matched.py"])
+
+    if args.electrodes == 185:
+        job.run("matched_185_checks", [sys.executable, "model_training/ablation/test_185_matched.py"])
 
     if args.job == "benchmark":
         if args.model != "VIT" or args.train_args or args.eval_args or args.widepeak:
@@ -264,9 +320,10 @@ def main():
     names = ["train8k_s0", "test2k_s1"] + (["widepeak2k_s2"] if args.widepeak else [])
     for name in names:
         generate(job, name, sizes[name])
-    job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", "."])
+    job.run("build_model_folder", [sys.executable, "model_training/ablation/build_model_folder.py", "-root", ".",
+                                   "-electrodes", str(HEAD["electrodes"])])
 
-    ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else 100, shlex.split(args.train_args))
+    ckpt = train(job, args.model, sizes["train8k_s0"], 2 if smoke else args.epochs, shlex.split(args.train_args))
     model_args = shlex.split(args.eval_args)
     results = {
         "heldout": evaluate(job, args.model, ckpt, "train8k_s0", sizes["train8k_s0"], True, model_args),
@@ -275,8 +332,16 @@ def main():
     if args.widepeak:
         results["widepeak2k_s2"] = evaluate(job, args.model, ckpt, "widepeak2k_s2", sizes["widepeak2k_s2"], False, model_args)
 
+    # Training results are recorded before the long extra stages, so a later failure cannot hide them.
+    job.manifest.update(results=results)
+    job.save()
+    if args.a3:
+        a3_peak_position(job, args.model, ckpt, sizes["widepeak2k_s2"], model_args)
+    if args.a1:
+        a1_head_ablation(job, ckpt, sizes["test2k_s1"], sizes["train8k_s0"], smoke)
+
     run_dir = ckpt.parents[1]
-    job.manifest.update(results=results, checkpoint=str(ckpt.relative_to(run_dir)), finished_utc=_now(), status="passed")
+    job.manifest.update(checkpoint=str(ckpt.relative_to(run_dir)), finished_utc=_now(), status="passed")
     job.save()
     print("\nRESULTS", json.dumps(results, indent=2))
 

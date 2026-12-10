@@ -45,7 +45,11 @@ def main():
     p.add_argument("--model", default="VIT", choices=["VIT", "1DCNN", "LSTM", "DEEPSIF"])
     p.add_argument("--train-args", default="")
     p.add_argument("--eval-args", default="")
+    p.add_argument("--epochs", type=int, default=100, help="epochs for a full job (default 100)")
     p.add_argument("--widepeak", action="store_true")
+    p.add_argument("--electrodes", type=int, choices=[75, 185], default=75)
+    p.add_argument("--a1", action="store_true", help="run the attention-head ablation after training")
+    p.add_argument("--a3", action="store_true", help="run the peak-position analysis after training (needs --widepeak)")
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA checks inside Kaggle")
     p.add_argument("--commit", default=None, help="commit to run (default: HEAD, must be on origin)")
     p.add_argument("--title", default=None, help="Kaggle notebook title; the slug is derived from it")
@@ -55,6 +59,8 @@ def main():
     args = p.parse_args()
     if args.docker_image and not re.fullmatch(r"[^\s@]+@sha256:[a-f0-9]{64}", args.docker_image):
         p.error("--docker-image must be an image reference with its sha256 digest")
+    if args.epochs < 1 or (args.epochs != 100 and args.job != "full"):
+        p.error("--epochs must be positive and applies only to full jobs")
 
     commit = args.commit or _git("rev-parse", "HEAD")
     if args.commit is None and _git("status", "--porcelain", "--untracked-files=no"):
@@ -75,8 +81,12 @@ def main():
         "MODEL": args.model,
         "TRAIN_ARGS": args.train_args,
         "EVAL_ARGS": args.eval_args,
+        "EPOCHS": args.epochs,
         "WIDEPEAK": args.widepeak,
         "A5_CHECKS": args.a5_checks,
+        "ELECTRODES": args.electrodes,
+        "A1": args.a1,
+        "A3": args.a3,
     }
     nb = json.loads(TEMPLATE.read_text(encoding="utf-8"))
     for cell in nb["cells"]:

@@ -10,8 +10,8 @@ dropped. For NN-only evaluation on the 994-region source space, only these are r
 - fs_cortex_neighbors_994.mat : `nbs` reshaped to a padded (994, max_nbs) matrix, using the
   same code as eval.py (which otherwise builds it lazily, see below).
 - ch_fsav_994.mat : electrode descriptor used only to build HeadModel.ElectrodeSpace; no
-  metric reads it. Built from anatomy/electrode_75.mat, the electrode file matching the
-  75-channel leadfield (positions converted from mm to metres).
+  metric reads it. Built from anatomy/electrode_75.mat (or -electrodes), the electrode file
+  matching the leadfield (positions converted from mm to metres).
 
 Usage (from repo root):
     python model_training/ablation/build_model_folder.py -root .
@@ -25,7 +25,7 @@ import numpy as np
 from scipy.io import loadmat, savemat
 
 
-def build(root, subject="fsaverage", montage="standard_1020", src="fsav_994"):
+def build(root, subject="fsaverage", montage="standard_1020", src="fsav_994", electrodes=None):
     anatomy = os.path.join(root, "anatomy")
     model_dir = os.path.join(root, "simulation", subject, "constrained", montage, src, "model")
     os.makedirs(model_dir, exist_ok=True)
@@ -50,11 +50,14 @@ def build(root, subject="fsaverage", montage="standard_1020", src="fsav_994"):
         neighbors_ref[r, : len(nbs)] = nbs
     savemat(os.path.join(model_dir, "fs_cortex_neighbors_994.mat"), {"nbs": neighbors_ref})
 
-    eloc = loadmat(os.path.join(anatomy, "electrode_75.mat"))["eloc75"][0]
-    names = [str(e["labels"][0]) for e in eloc]
-    positions = np.array(
-        [[float(e["X"][0, 0]), float(e["Y"][0, 0]), float(e["Z"][0, 0])] for e in eloc]
-    ) / 1000.0
+    # simplify_cells: the 75 and 185 files nest their values differently.
+    electrode_mat = loadmat(electrodes or os.path.join(anatomy, "electrode_75.mat"), simplify_cells=True)
+    eloc_keys = [k for k in electrode_mat if k.startswith("eloc")]
+    if len(eloc_keys) != 1:
+        raise KeyError(f"expected one eloc* table in the electrode file, found {eloc_keys}")
+    eloc = electrode_mat[eloc_keys[0]]
+    names = [str(e["labels"]) for e in eloc]
+    positions = np.array([[float(e[axis]) for axis in "XYZ"] for e in eloc]) / 1000.0
     savemat(
         os.path.join(model_dir, f"ch_{src}.mat"),
         {"nb_channels": len(names), "positions": positions, "names": np.array(names, dtype=object)},
@@ -68,5 +71,6 @@ if __name__ == "__main__":
     p.add_argument("-root", default=".", help="repo root (contains anatomy/ and simulation/)")
     p.add_argument("-subject", default="fsaverage")
     p.add_argument("-montage", default="standard_1020")
+    p.add_argument("-electrodes", default=None, help="electrode .mat with one eloc* table (default: anatomy/electrode_75.mat)")
     a = p.parse_args()
-    build(os.path.abspath(a.root), a.subject, a.montage)
+    build(os.path.abspath(a.root), a.subject, a.montage, electrodes=a.electrodes)
