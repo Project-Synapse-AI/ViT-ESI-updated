@@ -11,7 +11,7 @@ head-model build); the 75 one is not. So a 75-vs-185 difference is not purely th
 Average-referenced EEG sums to zero, so the fingerprint check treats two sums that are both zero up to rounding as equal; all other
 statistics keep the 1e-6 tolerance, and the rule never applies to the 75-electrode EEG.
 
-**Kaggle image:** the standard image (torch 2.11.0+cu130). The 75-electrode runs used torch 2.11.0+cu128; that pinned image stayed queued.
+**Kaggle image:** the standard image (torch 2.11.0+cu130). The 75-electrode runs used torch 2.11.0+cu128; that pinned image also runs, but one job waited about an hour in the queue for it. Use the same image for all nine jobs.
 
 **Sizes matched to the 185-input ViTESI (3,593,698 parameters):** CNN width 1873 (3,594,287, +0.016%), LSTM hidden size 285 (3,596,700, +0.084%).
 Global and local averaging have 2,014,690 parameters. `test_185_matched.py` checks the matched sizes at the start of every 185 job.
