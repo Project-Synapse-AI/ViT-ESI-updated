@@ -177,7 +177,29 @@ def main():
         "-deterministic", action="store_true",
         help="require deterministic operations for verification (not used by the full baseline protocol)",
     )
+    parser.add_argument("-recovery_smoke_pause_epoch", type=int,
+                        help="Stop at a completed epoch boundary in a short recovery smoke")
+    parser.add_argument("-epoch_rng", action="store_true", help="Save and restore persistent loader RNG state")
+    parser.add_argument("-epoch_rng_audit", action="store_true", help="Fingerprint worker batches in the RNG smoke")
+    parser.add_argument("-segment_after_epoch", type=int, help="Checkpoint and end a split DeepSIF segment")
     args = parser.parse_args()
+    if args.epoch_rng and (
+        args.model.upper() != "DEEPSIF" or args.simu_type.upper() != "SEREEGA"
+        or args.devices != 1 or not args.require_cuda or not args.persistent_workers
+    ):
+        parser.error("epoch RNG state is supported for one CUDA device with persistent DeepSIF SEREEGA workers")
+    if args.epoch_rng_audit and (not args.epoch_rng or args.ep != 2):
+        parser.error("worker fingerprint auditing is restricted to the two-epoch RNG smoke")
+    if args.segment_after_epoch is not None and (
+        not args.epoch_rng or not args.plain_progress or not args.save_last_checkpoint
+        or args.resume or args.ep != 100 or not 0 < args.segment_after_epoch < args.ep
+    ):
+        parser.error("a segment pause requires a fresh 100-epoch resumable run with tracing")
+    if args.recovery_smoke_pause_epoch is not None and (
+        not args.plain_progress or not args.save_last_checkpoint or args.resume
+        or not 0 < args.recovery_smoke_pause_epoch < args.ep or args.ep > 2
+    ):
+        parser.error("recovery pause requires a fresh two-epoch smoke with progress and last checkpoint")
     if args.num_workers < 0 or args.prefetch_factor < 1:
         parser.error("num_workers must be nonnegative and prefetch_factor positive")
     if args.persistent_workers and args.num_workers == 0:
@@ -338,8 +360,19 @@ def main():
                           persistent_workers=args.persistent_workers)
     if args.num_workers:
         loader_options["prefetch_factor"] = args.prefetch_factor
-    train_dataloader = DataLoader(dataset=train_ds, batch_size=args.bs, shuffle=True, **loader_options)
-    val_dataloader = DataLoader(dataset=val_ds, batch_size=args.bs, shuffle=False, **loader_options)
+    if args.epoch_rng:
+        from ablation.epoch_rng import EpochRng, WorkerStream
+
+        train_stream = WorkerStream.create(args.num_workers, args.epoch_rng_audit)
+        val_stream = WorkerStream.create(args.num_workers, args.epoch_rng_audit)
+        train_dataloader = DataLoader(train_ds, batch_size=args.bs, shuffle=True, **loader_options,
+                                      worker_init_fn=train_stream.init, collate_fn=train_stream.collate)
+        val_dataloader = DataLoader(val_ds, batch_size=args.bs, shuffle=False, **loader_options,
+                                    worker_init_fn=val_stream.init, collate_fn=val_stream.collate)
+        rng_callback = EpochRng(train_dataloader, val_dataloader, train_stream, val_stream)
+    else:
+        train_dataloader = DataLoader(dataset=train_ds, batch_size=args.bs, shuffle=True, **loader_options)
+        val_dataloader = DataLoader(dataset=val_ds, batch_size=args.bs, shuffle=False, **loader_options)
     print("DataLoader configuration:", loader_options, flush=True)
 
     n_electrodes = fwd.shape[0]
@@ -464,7 +497,12 @@ def main():
     print(f"### best model path: {best_model_path} ###")
 
     # --------------------- TRAINING ------------------------#
-    checkpoint_callback = ModelCheckpoint(
+    checkpoint_type = ModelCheckpoint
+    if args.model.upper() == "DEEPSIF" and args.save_last_checkpoint:
+        from ablation.epoch_rng import LatestEpochCheckpoint
+
+        checkpoint_type = LatestEpochCheckpoint
+    checkpoint_callback = checkpoint_type(
         dirpath=f"{results_path}/pl_checkpoints/{args.checkpoint_monitor}",
         filename="{epoch}-{" + args.checkpoint_monitor + ":.6f}",
         monitor=args.checkpoint_monitor,
@@ -507,7 +545,10 @@ def main():
     # trainer
     if args.plain_progress:
         from ablation.plain_progress import PlainProgress
-        cbs.append(PlainProgress(Path(results_path) / "progress.jsonl"))
+        pause_epoch = args.segment_after_epoch or args.recovery_smoke_pause_epoch
+        cbs.append(PlainProgress(Path(results_path) / "progress.jsonl", pause_epoch))
+    if args.epoch_rng:
+        cbs.append(rng_callback)
 
     trainer = pl.Trainer(
         accelerator=device.type,
@@ -520,6 +561,7 @@ def main():
         gradient_clip_val=gc_val,
         deterministic=True if args.deterministic else None,
         enable_progress_bar=not args.plain_progress,
+        num_sanity_val_steps=0 if args.resume and args.epoch_rng else None,
     )
 
     print(
