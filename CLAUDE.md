@@ -3,7 +3,7 @@
 Team SynapseAI's fork of BrainForge's ViTESI: EEG source imaging that maps 75 scalp electrodes to 994 cortical regions, 500 timepoints @ 500 Hz. `upstream` = Project-BrainForge (read-only). See `CONTRIBUTING.md` for branches and remotes.
 
 ## How we work (follow exactly)
-Before starting substantive work, follow the coordination guidance in `AGENTS.md`: read `PROJECT_LOG.md` and check relevant team work for overlap. Keep the log concise and current as work starts or finishes.
+Before starting substantive work, follow the coordination guidance in `AGENTS.md`: read team work log issue #34 and check relevant team work for overlap. Post concise updates under your own account as work starts or changes.
 
 1. **Pick an issue.** Current plan: milestone *Obj 2 · Ablation study*, roadmap in #1, work issues in the order its flow shows.
 2. **Branch off `dev`** (`ablation/<test>`, `real-data/<dataset>`, `freq/<topic>`, `chore/<thing>`) and open a **draft PR right away**, titled `WIP: <issue title>`, body `Closes #N`, using the PR template.
