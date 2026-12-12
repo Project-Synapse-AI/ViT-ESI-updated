@@ -28,6 +28,7 @@ Dates follow the available project notes and GitHub records. Entries group relat
 
 ## Sources and gaps
 
+- **Local work outside this fork (dates and completion unverified):** `data-generation` contains local TVB path/scalar compatibility changes, an offline pipeline orchestrator and NMM exploration notebooks; the inherited `ViT-ESI-updated` clone contains training-loader experiments, data exploration notebooks and a 32-electrode leadfield/subsetting experiment; `EEG_Inverse_Problem_with_Transformer_Model` contains local model-construction and scheduler compatibility edits. These are uncommitted local work, not merged team code or verified results. Check the corresponding workspace and its owners before repeating or building on it.
 - GitHub issues, PRs, branches and commit history are the shared sources above. Experiment archives and checkpoints are referenced from their associated issues and PRs.
 - Dasun's local Obsidian vault contains `05_Project/SynapseAI Objectives → Code.md`, the `ablation_study/` and `real_data/` progress logs, and `Research Sweep 2026-12-11 — State, Gaps & Direction.md`. These local notes are not automatically accessible to teammates. Proposal, presentation and meeting files also live outside this repository.
 - This is a best-effort reconstruction of available records, not proof that every external activity or teammate's unrecorded work has been captured. Add missing work with a date and a shareable link when available.
