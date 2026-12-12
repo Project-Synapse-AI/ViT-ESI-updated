@@ -1,7 +1,7 @@
 # Team coordination
 
-Before starting substantive work, read `PROJECT_LOG.md` and check relevant open issues, pull requests, recent commits and branches for overlapping team work. Check shared notes when available; the log can be stale or incomplete. Coordinate with the owner when work overlaps.
+Before starting substantive work, read the [team work log, issue #34](https://github.com/Project-Synapse-AI/ViT-ESI-updated/issues/34), and check relevant open issues, pull requests, recent commits, branches and shared notes for overlapping work. The issue may be incomplete; coordinate with the person involved when work overlaps.
 
-Add a short entry to the log's In progress section when starting meaningful work, with an owner and a link when available. On completion, move or summarize it in History with a date and evidence link. Keep entries concise; use an existing issue or PR for details. Small routine edits need no log entry.
+When starting meaningful work, add a brief comment to #34 under your own account with your name, what you are working on, its status, and any relevant branch, issue or PR link. Comment again when the status changes or the work finishes, with evidence when available. Keep comments concise; small routine edits need no update. Never post as or claim work for another teammate; they can add their own updates.
 
 Follow `CLAUDE.md` and `CONTRIBUTING.md` if present on the branch, including the existing research and review workflow. Never assume work on another branch has been merged.
