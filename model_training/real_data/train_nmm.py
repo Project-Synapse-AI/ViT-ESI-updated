@@ -91,7 +91,7 @@ class ForegroundSpikes(Dataset):
 
     def __init__(self, rows, metadata, gain, coords, validation=False):
         self.rows = rows
-        self.labels = metadata["selected_region"][..., :]
+        self.labels = metadata["selected_region"]
         self.scales = metadata["scale_ratio"]
         self.gain = gain
         self.coords = coords
@@ -167,6 +167,8 @@ def main():
     report = {
         "seed": SEED, "snr_db": SNR_LEVELS, "train": train, "validation": val,
         "dataset": "Kaggle foreground-only NMM, single-source metadata",
+        "archive_sample_rate_hz": None,
+        "archive_timebase": "unverified; public clips store samples without a time vector",
         "split": "center-disjoint development split; simulation lineage unavailable",
         "target": "signed foreground with inherited spatial decay; EEG and target share the same noisy EEG scale",
         "metadata_sha256": digest(args.metadata), "leadfield_sha256": digest(fwd_path), "atlas_sha256": digest(atlas_path),

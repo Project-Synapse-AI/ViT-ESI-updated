@@ -81,6 +81,13 @@ def generate_region(job):
     with (region_dir / "extraction.log").open("w", encoding="utf-8") as log:
         subprocess.run(["octave", "--quiet", "--no-window-system", "--eval", call],
                        stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
+    downsampled = list(raw.glob("*_ds.mat"))
+    if len(downsampled) != len(CONDITIONS):
+        raise ValueError(f"Region {center}: missing downsampled time vectors")
+    for path in downsampled:
+        times = loadmat(path, variable_names=["all_time"])["all_time"].ravel()
+        if len(times) < 500 or not np.allclose(np.diff(times), DT_MS * EXTRACTION_DECIMATION):
+            raise ValueError(f"Region {center}: extractor did not preserve the 500 Hz timebase")
     clips = sorted((region_dir / f"source/nmm_fresh/a{center}").glob("nmm_*.mat"))
     checkpoints = list((region_dir / "source/nmm_fresh/clip_info").glob(f"iter*/iter_*_i_{center}.mat"))
     if len(checkpoints) != len(CONDITIONS):
