@@ -27,6 +27,52 @@ def octave_arg(value):
     return "'" + str(value).replace("'", "''") + "'"
 
 
+def extract_region(center, region_dir, extractor_dir, leadfield_name):
+    from scipy.io import loadmat
+    import numpy as np
+
+    source = (extractor_dir / "process_region.m").read_text(encoding="utf-8")
+    # Keep the inherited detector and scoring rules. Accept empty conditions
+    # and write intermediates in the format SciPy reads for the timebase audit.
+    replacements = {
+        "save([fn '_ds.mat'], 'all_data', 'all_time')":
+            "save('-mat7-binary', [fn '_ds.mat'], 'all_data', 'all_time')",
+        "        % Scale NMM\n": "        if ~isempty(spike_time)\n        % Scale NMM\n",
+        "        % Save clip info\n": "        end\n        % Save clip info\n",
+    }
+    for old, new in replacements.items():
+        if source.count(old) != 1:
+            raise ValueError(f"Incompatible Octave extractor near {old.strip()}")
+        source = source.replace(old, new)
+    compat_dir = region_dir / "extractor"
+    compat_dir.mkdir()
+    compatible = compat_dir / "process_region.m"
+    compatible.write_text(source, encoding="utf-8")
+    call = f"addpath({octave_arg(compat_dir)}); process_region({center}, 'fresh', {octave_arg(leadfield_name)}, {octave_arg(region_dir)});"
+    with (region_dir / "extraction.log").open("w", encoding="utf-8") as log:
+        subprocess.run(["octave", "--quiet", "--no-window-system", "--eval", call],
+                       stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
+    raw = region_dir / "source/raw_nmm" / f"a{center}"
+    downsampled = list(raw.glob("*_ds.mat"))
+    if len(downsampled) != len(CONDITIONS):
+        raise ValueError(f"Region {center}: missing downsampled time vectors")
+    for path in downsampled:
+        times = loadmat(path, variable_names=["all_time"])["all_time"].ravel()
+        if len(times) < 500 or not np.allclose(np.diff(times), DT_MS * EXTRACTION_DECIMATION):
+            raise ValueError(f"Region {center}: extractor did not preserve the 500 Hz timebase")
+    clips = sorted((region_dir / f"source/nmm_fresh/a{center}").glob("nmm_*.mat"))
+    checkpoints = list((region_dir / "source/nmm_fresh/clip_info").glob(f"iter*/iter_*_i_{center}.mat"))
+    if len(checkpoints) != len(CONDITIONS):
+        raise ValueError(f"Region {center}: extractor did not report all conditions; see extraction.log")
+    clip_manifest = []
+    for path in clips:
+        data = loadmat(path, variable_names=["data"])["data"]
+        if data.shape != (500, 994) or not np.isfinite(data).all():
+            raise ValueError(f"Invalid extracted clip: {path}")
+        clip_manifest.append({"path": path.relative_to(region_dir).as_posix(), "sha256": digest(path)})
+    return clip_manifest, digest(compatible)
+
+
 def generate_region(job):
     import numpy as np
     from scipy.io import loadmat, savemat
@@ -77,33 +123,13 @@ def generate_region(job):
             savemat(raw / f"mean_iter_{i}_a_iter_{center}_{chunk}.mat", {"data": packed, "time": t, "A": excitation})
         print(f"region {center}: generated condition {i + 1}/{len(CONDITIONS)}", flush=True)
     generation_seconds = time.monotonic() - started
-    call = f"addpath({octave_arg(args.extractor_dir)}); process_region({center}, 'fresh', {octave_arg(leadfield.name)}, {octave_arg(region_dir)});"
-    with (region_dir / "extraction.log").open("w", encoding="utf-8") as log:
-        subprocess.run(["octave", "--quiet", "--no-window-system", "--eval", call],
-                       stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
-    downsampled = list(raw.glob("*_ds.mat"))
-    if len(downsampled) != len(CONDITIONS):
-        raise ValueError(f"Region {center}: missing downsampled time vectors")
-    for path in downsampled:
-        times = loadmat(path, variable_names=["all_time"])["all_time"].ravel()
-        if len(times) < 500 or not np.allclose(np.diff(times), DT_MS * EXTRACTION_DECIMATION):
-            raise ValueError(f"Region {center}: extractor did not preserve the 500 Hz timebase")
-    clips = sorted((region_dir / f"source/nmm_fresh/a{center}").glob("nmm_*.mat"))
-    checkpoints = list((region_dir / "source/nmm_fresh/clip_info").glob(f"iter*/iter_*_i_{center}.mat"))
-    if len(checkpoints) != len(CONDITIONS):
-        raise ValueError(f"Region {center}: extractor did not report all conditions; see extraction.log")
-    clip_manifest = []
-    for path in clips:
-        data = loadmat(path, variable_names=["data"])["data"]
-        if data.shape != (500, 994) or not np.isfinite(data).all():
-            raise ValueError(f"Invalid extracted clip: {path}")
-        clip_manifest.append({"path": path.relative_to(region_dir).as_posix(), "sha256": digest(path)})
+    clip_manifest, compatible_sha = extract_region(center, region_dir, args.extractor_dir, leadfield.name)
     record = {
         "region": center, "seed": args.seed, "condition_seeds": seeds, "chunks_per_condition": args.chunks,
         "purpose": "generation smoke" if args.chunks < 10 else "fresh pilot",
         "tvb_time_step_ms": DT_MS, "sampling_rate_hz": 1000 / (DT_MS * EXTRACTION_DECIMATION),
         "connectivity_sha256": digest(args.connectivity), "leadfield_sha256": digest(leadfield),
-        "extractor_sha256": digest(args.extractor_dir / "process_region.m"),
+        "extractor_sha256": digest(args.extractor_dir / "process_region.m"), "compatible_extractor_sha256": compatible_sha,
         "tvb_version": version("tvb-library"), "generation_seconds": generation_seconds,
         "total_seconds": time.monotonic() - started, "clips": clip_manifest,
     }
