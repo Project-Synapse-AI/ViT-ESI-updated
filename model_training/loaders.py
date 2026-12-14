@@ -106,6 +106,7 @@ class EsiDatasetds_new(Dataset):
         self.max_src = torch.zeros((self.to_load, 1))
 
         self.snr_db = snr_db
+        self.fixed_snr_by_index = None
         self.noise_type = noise_type
 
         self.md_dict = {}
@@ -135,13 +136,18 @@ class EsiDatasetds_new(Dataset):
         eeg_data, src_data = eeg_data.squeeze(), src_data.squeeze()
         mins_clean = eeg_data.min()
         maxs_clean = eeg_data.max()
-        if self.snr_db == "random":
+        white_rng = None
+        if self.fixed_snr_by_index is not None:
+            snr_db = self.fixed_snr_by_index[index]
+            white_rng = np.random.default_rng(np.random.SeedSequence([1, index]))
+        elif isinstance(self.snr_db, tuple):
+            snr_db = random.choice(self.snr_db)
+        elif self.snr_db == "random":
             snr_db = np.random.randint(-5, 10, 1)
         else:
-            self.snr_db = int(self.snr_db)
-            snr_db = self.snr_db
+            snr_db = int(self.snr_db)
         eeg_data = utl_data.add_noise_snr(
-            snr_db=snr_db, signal=eeg_data, noise_type=self.noise_type
+            snr_db=snr_db, signal=eeg_data, noise_type=self.noise_type, white_rng=white_rng
         )
         ### rescale
         eeg_data_bis = utl_data.tensor_range_scaling(
