@@ -58,7 +58,9 @@ def draw(table, out):
         ("NMM pilot", "whole_cortex", "NMM spike pilot"),
     ]
     panels = [panel for panel in panels if panel[0] in table.panel.values]
-    fig, axes = plt.subplots(1 if len(panels) <= 2 else 2, 2, figsize=(11.5, 4.3 if len(panels) <= 2 else 8),
+    columns = 2 if len(panels) == 4 else len(panels)
+    rows_count = 2 if len(panels) == 4 else 1
+    fig, axes = plt.subplots(rows_count, columns, figsize=(5 * columns, 5 * rows_count),
                              constrained_layout=True, squeeze=False)
     for ax, (panel, metric, title) in zip(axes.flat, panels):
         rows = table[(table.panel == panel) & (table.metric == metric)]
@@ -73,9 +75,10 @@ def draw(table, out):
                     linewidth=2, markersize=4, label=model)
         if metric == "historical":
             ax.axhline(5.07, color="#898989", linestyle=":", label="Thesis reported 5.07 mm")
-        ax.set(title=title, xlabel="Sensor SNR (dB)", ylabel="Mean localization error (mm)", xticks=SNRS)
+        ylabel = "Mean neighbourhood LE (mm)" if metric == "historical" else "Mean dominant-source LE (mm)"
+        ax.set(title=title, xlabel="Sensor SNR (dB)", ylabel=ylabel, xticks=SNRS)
         ax.grid(axis="y", alpha=.18)
-        ax.legend(loc="best", frameon=False, fontsize=8)
+        ax.legend(loc="upper center", bbox_to_anchor=(.5, -.2), frameon=False, fontsize=8, ncols=2)
         ax.spines[["right", "top"]].set_visible(False)
     for ax in list(axes.flat)[len(panels):]:
         ax.set_visible(False)
