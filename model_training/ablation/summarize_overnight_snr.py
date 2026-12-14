@@ -62,6 +62,11 @@ def draw(table, out):
                              constrained_layout=True, squeeze=False)
     for ax, (panel, metric, title) in zip(axes.flat, panels):
         rows = table[(table.panel == panel) & (table.metric == metric)]
+        if panel == "Matched training":
+            # The frozen references saw these very same cases and sensor noise draws.
+            references = table[(table.panel == "Frozen benchmark") &
+                               table.model.isin(["sLORETA", "Pretrained DeepSIF"])]
+            rows = pd.concat([rows, references], ignore_index=True)
         for model, group in rows.groupby("model", sort=False):
             style = "--" if "depth 6" in model or model.startswith("Fixed") else "-"
             ax.plot(group.snr_db, group.mean_LE_mm, color=COLORS.get(model), linestyle=style, marker="o",
