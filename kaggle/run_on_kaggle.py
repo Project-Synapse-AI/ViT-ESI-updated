@@ -14,6 +14,8 @@ smoke: 100 seed-0 training samples + 100 test2k_s1 samples, 2 epochs (checks the
 full : the thesis protocol from #4 (8,000 loaded, 6,000 / 2,000 split, 100 epochs, batch 8, 5 dB,
        validation-loss checkpoint), scored on the held-out 2,000 and on test2k_s1.
        --electrodes 185 swaps the head model only; sources, seeds and protocol stay the same.
+       --electrodes 128 / 32 use nested subsets of the 185 (data_generation/headmodels/build_185_subsets.py),
+       rebuilt in the job and checked against the committed channel list and leadfield record.
        --epochs changes only the epoch count.
 """
 
@@ -57,7 +59,12 @@ HEADS = {
     185: {"leadfield": ROOT / "data_generation/headmodels/185/leadfield_185_20k.mat",
           "electrodes": ROOT / "data_generation/headmodels/185/electrode_185.mat",
           "fingerprints": FINGERPRINTS / "185"},
+    # Nested farthest-point subsets of the 185; their .mat files are rebuilt in the job (subset_head_models).
+    **{n: {"leadfield": ROOT / f"data_generation/headmodels/{n}/leadfield_{n}_20k.mat",
+           "electrodes": ROOT / f"data_generation/headmodels/{n}/electrode_{n}.mat",
+           "fingerprints": FINGERPRINTS / str(n)} for n in (128, 32)},
 }
+SUBSETS = (128, 32)
 HEAD = HEADS[75]  # main() selects it from --electrodes
 # requirements.txt minus torch/torchvision/torchaudio, which come with the Kaggle image (recorded in the manifest).
 EXTRA_PACKAGES = ["pytorch-lightning>=2.2,<3", "mne>=1.6,<2", "colorednoise>=2.2,<3"]
@@ -290,6 +297,8 @@ def main():
     job = Job(args.out)
     job.manifest["args"] = vars(args)
     job.save()
+    if args.electrodes in SUBSETS:
+        job.run("subset_head_models", [sys.executable, "data_generation/headmodels/build_185_subsets.py", "-check"])
     job.manifest["head_model"] = {
         "n_electrodes": args.electrodes,
         **{k: {"path": str(HEAD[k].relative_to(ROOT)), "sha256": hashlib.sha256(HEAD[k].read_bytes()).hexdigest()}

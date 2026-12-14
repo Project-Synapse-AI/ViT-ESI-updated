@@ -19,3 +19,7 @@ model_training/trained_models/
 model_training/training_times.txt   
 # Kaggle notebook folders built by kaggle/push_job.py
 kaggle/build/
+
+# 128/32 head models are rebuilt from the 185 files by build_185_subsets.py; only their CSV and checks are committed
+data_generation/headmodels/128/*.mat
+data_generation/headmodels/32/*.mat

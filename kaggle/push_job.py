@@ -47,7 +47,7 @@ def main():
     p.add_argument("--eval-args", default="")
     p.add_argument("--epochs", type=int, default=100, help="epochs for a full job (default 100)")
     p.add_argument("--widepeak", action="store_true")
-    p.add_argument("--electrodes", type=int, choices=[75, 185], default=75)
+    p.add_argument("--electrodes", type=int, choices=[75, 185, 128, 32], default=75)
     p.add_argument("--a1", action="store_true", help="run the attention-head ablation after training")
     p.add_argument("--a3", action="store_true", help="run the peak-position analysis after training (needs --widepeak)")
     p.add_argument("--a5-checks", action="store_true", help="Require matched-model CUDA checks inside Kaggle")

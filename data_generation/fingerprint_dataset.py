@@ -108,9 +108,11 @@ def _stats_match(a, b):
     return np.allclose(a[start:], b[start:], rtol=RTOL, atol=0)
 
 
-def compare(ref, new, n=None):
+def compare(ref, new, n=None, sources_only=False):
+    """sources_only: skip everything that depends on the electrodes (EEG and electrode count), for checking that a
+    rebuild with another head model has the same simulated brain sources as a reference made with the 75."""
     problems = []
-    for k in ("rec_info", "n_sources", "n_electrodes"):
+    for k in ("rec_info", "n_sources") + (() if sources_only else ("n_electrodes",)):
         if ref[k] != new[k]:
             problems.append(f"config {k}: reference {ref[k]} vs rebuild {new[k]}")
     ref_s = ref["samples"][:n] if n is not None else ref["samples"]
@@ -123,17 +125,17 @@ def compare(ref, new, n=None):
     n_exact = 0
     for i, (a, b) in enumerate(zip(ref_s, new_s)):
         bad = []
-        for field in ("key", "structure", "eeg_shape", "jact_shape"):
+        for field in ("key", "structure", "jact_shape") + (() if sources_only else ("eeg_shape",)):
             if a[field] != b[field]:
                 bad.append(field)
         if len(a["md_floats"]) != len(b["md_floats"]) or not np.allclose(a["md_floats"], b["md_floats"], rtol=RTOL, atol=0):
             bad.append("md_floats")
-        for field in ("eeg_stats", "jact_stats"):
+        for field in ("jact_stats",) + (() if sources_only else ("eeg_stats",)):
             if not _stats_match(a[field], b[field]):
                 bad.append(field)
         if bad:
             problems.append(f"sample {i} ({a['key']}): {', '.join(bad)} differ")
-        n_exact += a["exact"] == b["exact"]
+        n_exact += (not sources_only) and a["exact"] == b["exact"]
     return problems, n_exact, len(ref_s)
 
 
@@ -144,6 +146,8 @@ def main():
     p.add_argument("-out", help="make: reference file to write (.json.gz)")
     p.add_argument("-ref", help="check: reference file to compare against")
     p.add_argument("-n", type=int, default=None, help="check: only the first N samples (seed-0 prefix)")
+    p.add_argument("-sources_only", action="store_true",
+                   help="check: compare only the simulated sources (for a rebuild with a different head model)")
     args = p.parse_args()
 
     if args.mode == "make":
@@ -156,11 +160,12 @@ def main():
     with gzip.open(args.ref, "rt", encoding="utf-8") as f:
         ref = json.load(f)
     new = fingerprint(args.simu_folder, n=args.n)
-    problems, n_exact, n_checked = compare(ref, new, n=args.n)
+    problems, n_exact, n_checked = compare(ref, new, n=args.n, sources_only=args.sources_only)
     result = {
         "reference": ref["simu_name"],
         "rebuild": new["simu_name"],
         "checked": n_checked,
+        "sources_only": args.sources_only,
         "exact_array_matches": n_exact,
         "passed": not problems,
         "problems": problems[:20],
