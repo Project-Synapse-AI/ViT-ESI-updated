@@ -2,11 +2,11 @@
 
 import argparse
 from hashlib import sha256 as hash_bytes
-from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
 import re
 import subprocess
+from types import ModuleType
 
 import numpy as np
 from scipy.linalg import helmert, solve
@@ -78,34 +78,32 @@ def matched_predictions(dataset, checkpoint, expected_sha256):
                          "inference_precision": "FP32", "architecture": "fork DeepSIFpl, 3 LSTM layers"}
 
 
-def published_predictions(dataset, root):
+def load_published_deepsif(root, manifest, atlas_sha256):
+    """Load the pinned original 75-channel DeepSIF for the audited montage."""
     import torch
 
-    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
-    if source != dataset.manifest["source"]["commit"]:
-        raise ValueError("Use the pinned DeepSIF release checkout")
+    source = manifest["source"]["commit"]
     checkpoint = root / "model_weights/model_weights.pt"
     if sha256(checkpoint) != PUBLISHED_WEIGHTS_SHA256:
         raise ValueError("Published 75-channel checkpoint SHA-256 mismatch")
-    if sha256(root / "anatomy/fs_cortex_20k_region_mapping.mat") != dataset.atlas_sha256:
+    if sha256(root / "anatomy/fs_cortex_20k_region_mapping.mat") != atlas_sha256:
         raise ValueError("Published atlas does not match the frozen template")
-    gain_hash = next(entry["sha256"] for entry in dataset.manifest["template_inputs"]["files"]
+    gain_hash = next(entry["sha256"] for entry in manifest["template_inputs"]["files"]
                      if entry["path"] == "anatomy/leadfield_75_20k.mat")
     if sha256(root / "anatomy/leadfield_75_20k.mat") != gain_hash:
         raise ValueError("Published lead field does not match the frozen sensor and source ordering")
-    readme = (root / "model_weights/README.md").read_text(encoding="utf-8")
+    readme = subprocess.check_output(["git", "show", f"{source}:model_weights/README.md"], cwd=root, text=True)
     order = re.search(r"75 channels \(`model_weights\.pt`\):\s*([^\r\n]+)", readme)
-    if order is None or order[1].split(", ") != dataset.manifest["channel_order"]["labels_by_column"]:
+    if order is None or order[1].split(", ") != manifest["channel_order"]["labels_by_column"]:
         raise ValueError("Published electrode labels do not match the declared montage")
 
-    module_path = root / "network.py"
-    canonical = module_path.read_bytes().replace(b"\r\n", b"\n")
+    module_path = f"{source}:network.py"
+    canonical = subprocess.check_output(["git", "show", module_path], cwd=root)
     blob = subprocess.check_output(["git", "hash-object", "--stdin"], input=canonical, cwd=root).decode().strip()
     if blob != PUBLISHED_CODE_BLOB:
         raise ValueError("Unexpected DeepSIF implementation")
-    spec = spec_from_file_location("pinned_deepsif_network", module_path)
-    original = module_from_spec(spec)
-    spec.loader.exec_module(original)
+    original = ModuleType("pinned_deepsif_network")
+    exec(compile(canonical, module_path, "exec"), original.__dict__)
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA required for published DeepSIF")
     weights = torch.load(checkpoint, map_location="cpu", weights_only=True)
@@ -117,7 +115,18 @@ def published_predictions(dataset, root):
         spatial_output="value_activation", spatial_activation="ELU", temporal_activation="ELU",
     )
     model.load_state_dict(weights, strict=True)
-    model.eval().to("cuda")
+    return model.eval().to("cuda")
+
+
+def published_predictions(dataset, root):
+    import torch
+
+    source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    if source != dataset.manifest["source"]["commit"]:
+        raise ValueError("Use the pinned DeepSIF release checkout")
+    model = load_published_deepsif(root, dataset.manifest, dataset.atlas_sha256)
+    gain_hash = next(entry["sha256"] for entry in dataset.manifest["template_inputs"]["files"]
+                     if entry["path"] == "anatomy/leadfield_75_20k.mat")
     with torch.inference_mode():
         predictions = {
             key: model(torch.from_numpy(eeg.T.copy()[None]).to("cuda"))["last"][0].T.cpu().numpy()

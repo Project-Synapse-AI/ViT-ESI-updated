@@ -100,7 +100,7 @@ class ForegroundSpikes(Dataset):
     def __len__(self):
         return len(self.rows)
 
-    def __getitem__(self, index):
+    def load_source(self, index):
         entry = self.rows[index]
         row, center = entry["row"], entry["center"]
         regions = self.labels[row, 0]
@@ -122,6 +122,11 @@ class ForegroundSpikes(Dataset):
         source = np.zeros((994, 500), dtype=np.float32)
         source[regions] = decay[:, None] * waveform[None, :]
         clean = (self.gain[:, regions] @ decay)[:, None] * waveform[None, :]
+        return clean, source, regions
+
+    def __getitem__(self, index):
+        clean, source, _ = self.load_source(index)
+        row = self.rows[index]["row"]
         rng = np.random.default_rng(np.random.SeedSequence([SEED, row])) if self.validation else np.random
         snr_db = SNR_LEVELS[index % len(SNR_LEVELS)] if self.validation else int(rng.choice(SNR_LEVELS))
         noise = rng.standard_normal(clean.shape).astype(np.float32)
