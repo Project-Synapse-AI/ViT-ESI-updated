@@ -1,6 +1,7 @@
 """Run the common interictal scorers on the archived Kaggle development pilot."""
 import argparse
 from hashlib import sha256 as hash_bytes
+from itertools import combinations
 import json
 from pathlib import Path
 import subprocess
@@ -52,6 +53,36 @@ def load_pilot(paths, metadata):
     return rows
 
 
+def development_cases(dataset, rows, distances, include_dual):
+    singles = []
+    for i, row in enumerate(rows):
+        eeg, _, patch = dataset.load_source(i)
+        singles.append(((row["row"],), eeg, [patch]))
+    if not include_dual:
+        return singles
+
+    # Exercise the complete two-source path with real archived waveform pairs.
+    # Farthest disjoint pairs keep the example patches distinct on this atlas.
+    candidates = []
+    for i, j in combinations(range(len(singles)), 2):
+        a, b = singles[i][2][0], singles[j][2][0]
+        separation = float(distances[np.ix_(a, b)].min())
+        if separation > 0:
+            candidates.append((separation, i, j))
+    used = set()
+    pairs = []
+    for _, i, j in sorted(candidates, reverse=True):
+        if i in used or j in used:
+            continue
+        ids_a, eeg_a, patch_a = singles[i]
+        ids_b, eeg_b, patch_b = singles[j]
+        pairs.append((ids_a + ids_b, eeg_a + eeg_b, patch_a + patch_b))
+        used.update((i, j))
+    if not pairs:
+        raise ValueError("The archive has no spatially distinct pilot source pairs")
+    return singles + pairs
+
+
 def paired_eeg(clean, noise, snr):
     noisy = clean + noise * np.float32(np.linalg.norm(clean) / (np.linalg.norm(noise) * 10 ** (snr / 20)))
     measured = 20 * np.log10(float(np.linalg.norm(clean) / np.linalg.norm(noisy - clean)))
@@ -65,6 +96,7 @@ def main():
     for arg in ("deepsif-root", "anatomy", "neighbors", "pilot", "metadata", "vit3", "vit6", "out"):
         parser.add_argument(f"--{arg}", required=True, type=Path)
     parser.add_argument("--development-min-iou", required=True, type=float)
+    parser.add_argument("--include-dual", action="store_true", help="Add disjoint development pairs from archived waveforms")
     args = parser.parse_args()
     if not 0 < args.development_min_iou <= 1 or not torch.cuda.is_available():
         parser.error("Supply a development IoU cutoff in (0, 1] and use CUDA")
@@ -101,10 +133,10 @@ def main():
 
     records = []
     with torch.inference_mode(), threadpool_limits(1):
-        for i, row in enumerate(rows):
-            clean, _, regions = dataset.load_source(i)
+        for metadata_rows, clean, patches in development_cases(dataset, rows, dist, args.include_dual):
             clean = clean.astype(np.float32)
-            noise = np.random.RandomState(row["row"]).standard_normal(clean.shape).astype(np.float32)
+            seed = metadata_rows[0] if len(metadata_rows) == 1 else np.random.SeedSequence(metadata_rows).generate_state(1)[0]
+            noise = np.random.RandomState(seed).standard_normal(clean.shape).astype(np.float32)
             for snr in SNR_LEVELS:
                 eeg, measured = paired_eeg(clean, noise, snr)
                 eeg_hash = hash_bytes(eeg.tobytes()).hexdigest()
@@ -118,12 +150,13 @@ def main():
                 for model, estimate in estimates.items():
                     if estimate.shape != (994, 500):
                         raise ValueError(f"{model} returned {estimate.shape}")
-                    records.append({"metadata_row": row["row"], "snr_db": snr, "realized_snr_db": measured,
+                    records.append({"metadata_rows": "|".join(map(str, metadata_rows)),
+                                    "snr_db": snr, "realized_snr_db": measured,
                                     "model": model, "eeg_sha256": eeg_hash,
-                                    **score_prediction(estimate, [regions], dist, graph,
+                                    **score_prediction(estimate, patches, dist, graph,
                                                        args.development_min_iou, upstream)})
     frame = pd.DataFrame(records)
-    summary = frame.groupby(["model", "snr_db"], sort=False).agg(
+    summary = frame.groupby(["n_true_sources", "model", "snr_db"], sort=False).agg(
         n_trials=("all_sources_recovered", "size"),
         all_sources_recovered_rate=("all_sources_recovered", "mean"),
         bidirectional_le_mm=("bidirectional_le_mm", "mean"),
@@ -138,7 +171,8 @@ def main():
     frame.to_csv(args.out / "per_case.csv", index=False)
     summary.to_csv(args.out / "summary.csv", index=False)
     study = {
-        "purpose": "Archived single-source Kaggle foreground smoke, not an independent benchmark",
+        "purpose": "Kaggle foreground development smoke with one or two archived waveforms",
+        "dual_development_pairs": args.include_dual,
         "repo_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "scorer_sha256": sha256(Path(__file__).with_name("interictal_scoring.py")),
         "runner_sha256": sha256(Path(__file__)),
