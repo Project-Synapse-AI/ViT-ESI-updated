@@ -329,6 +329,7 @@ def train(job, model, n_load, epochs, extra, *, pause=False, resume=None, audit_
         *(["-epoch_rng", "-epoch_rng_audit"] if audit_path in ("control", "split") else []),
         *(["-epoch_rng"] if job_type in ("segment-start", "segment-finish") else []),
         *(["-segment_after_epoch", str(DEEPSIF_SEGMENT_EPOCHS)] if job_type == "segment-start" else []),
+        *(["-no_early_stop"] if any(arg.split("=", 1)[0] == "-sereega_noise_study" for arg in extra) else []),
         "-leadfield_mat", str(ROOT / "anatomy/leadfield_75_20k.mat"), "-simu_folder", str(SIMU / "train8k_s0"),
         *extra,
     ], cwd=ROOT / "model_training")

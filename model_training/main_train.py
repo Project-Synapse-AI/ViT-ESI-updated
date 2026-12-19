@@ -167,6 +167,10 @@ def main():
     parser.add_argument("-require_cuda", action="store_true", help="hard stop instead of CPU fallback")
     parser.add_argument("-plain_progress", action="store_true", help="print batch/epoch progress and save progress.jsonl")
     parser.add_argument("-save_last_checkpoint", action="store_true", help="retain a resumable last.ckpt each epoch")
+    parser.add_argument(
+        "-sereega_noise_study", choices=("fixed", "variable"),
+        help="Train at 5 dB or sample 5/10/15/20 dB, with shared balanced deterministic validation.",
+    )
     parser.add_argument("-num_workers", type=int, default=0)
     parser.add_argument("-pin_memory", action="store_true")
     parser.add_argument("-persistent_workers", action="store_true")
@@ -262,6 +266,7 @@ def main():
 
     general_config_dict = {
         "eeg_snr": args.eeg_snr,
+        "sereega_noise_study": args.sereega_noise_study,
         "simu_name": args.simu_name,
         "source_space": {
             "constrained_orientation": args.orientation == "constrained",
@@ -356,6 +361,21 @@ def main():
     n_train = int(effective_len * (1 - args.per_valid))
     n_val = effective_len - n_train
     train_ds, val_ds = random_split(ds_dataset, [n_train, n_val])
+    if args.sereega_noise_study:
+        from copy import copy
+
+        if args.simu_type.upper() != "SEREEGA" or args.eeg_snr != 5:
+            parser.error("-sereega_noise_study requires SEREEGA with -eeg_snr 5")
+        snr_levels = (5, 10, 15, 20)
+        validation = copy(ds_dataset)
+        validation.noise_type = {"white": 1.0}
+        validation.fixed_snr_by_index = {
+            index: snr_levels[rank % len(snr_levels)]
+            for rank, index in enumerate(val_ds.indices)
+        }
+        val_ds.dataset = validation
+        if args.sereega_noise_study == "variable":
+            ds_dataset.snr_db = snr_levels
     loader_options = dict(num_workers=args.num_workers, pin_memory=args.pin_memory,
                           persistent_workers=args.persistent_workers)
     if args.num_workers:
