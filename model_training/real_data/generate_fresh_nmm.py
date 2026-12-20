@@ -6,6 +6,7 @@ from importlib.metadata import version
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import subprocess
 import time
@@ -27,6 +28,37 @@ def octave_arg(value):
     return "'" + str(value).replace("'", "''") + "'"
 
 
+def verify_environment(args):
+    import numpy as np
+    from scipy.io import loadmat
+    from tvb.datatypes import connectivity
+    from tvb.simulator import coupling, integrators, models, monitors, noise, simulator
+
+    conn = connectivity.Connectivity.from_file(str(args.connectivity))
+    conn.configure()
+    if conn.number_of_regions != 998:
+        raise ValueError("Expected the inherited 998-node connectivity")
+    leadfield = ROOT / "anatomy/leadfield_75_20k.mat"
+    fwd = loadmat(leadfield, variable_names=["fwd"])["fwd"]
+    if fwd.shape != (75, 994) or not np.isfinite(fwd).all():
+        raise ValueError("Expected a finite 75 x 994 leadfield")
+
+    octave = subprocess.run(["octave", "--quiet", "--no-window-system", "--eval",
+                             "pkg load signal; disp(OCTAVE_VERSION); pkg list signal;"],
+                            capture_output=True, text=True, check=True, timeout=60)
+    report = {
+        "python_version": platform.python_version(),
+        "tvb_version": version("tvb-library"), "tvb_data_version": version("tvb-data"),
+        "numpy_version": np.__version__, "scipy_version": version("scipy"),
+        "octave": octave.stdout.strip(), "connectivity_regions": conn.number_of_regions,
+        "leadfield_shape": list(fwd.shape), "connectivity_sha256": digest(args.connectivity),
+        "leadfield_sha256": digest(leadfield),
+        "extractor_sha256": digest(args.extractor_dir / "process_region.m"),
+    }
+    print(json.dumps(report, indent=2), flush=True)
+    return report
+
+
 def extract_region(center, region_dir, extractor_dir, leadfield_name):
     from scipy.io import loadmat
     import numpy as np
@@ -39,6 +71,8 @@ def extract_region(center, region_dir, extractor_dir, leadfield_name):
             "save('-mat7-binary', [fn '_ds.mat'], 'all_data', 'all_time')",
         "        % Scale NMM\n": "        if ~isempty(spike_time)\n        % Scale NMM\n",
         "        % Save clip info\n": "        end\n        % Save clip info\n",
+        "save(done_file, '-struct', 'save_struct');":
+            "save('-mat7-binary', done_file, '-struct', 'save_struct');",
     }
     for old, new in replacements.items():
         if source.count(old) != 1:
@@ -60,16 +94,30 @@ def extract_region(center, region_dir, extractor_dir, leadfield_name):
         times = loadmat(path, variable_names=["all_time"])["all_time"].ravel()
         if len(times) < 500 or not np.allclose(np.diff(times), DT_MS * EXTRACTION_DECIMATION):
             raise ValueError(f"Region {center}: extractor did not preserve the 500 Hz timebase")
-    clips = sorted((region_dir / f"source/nmm_fresh/a{center}").glob("nmm_*.mat"))
-    checkpoints = list((region_dir / "source/nmm_fresh/clip_info").glob(f"iter*/iter_*_i_{center}.mat"))
+    clips = sorted((region_dir / f"source/nmm_fresh/a{center}").glob("nmm_*.mat"),
+                   key=lambda path: int(path.stem.removeprefix("nmm_")))
+    checkpoints = sorted((region_dir / "source/nmm_fresh/clip_info").glob(f"iter*/iter_*_i_{center}.mat"))
     if len(checkpoints) != len(CONDITIONS):
         raise ValueError(f"Region {center}: extractor did not report all conditions; see extraction.log")
+    clip_origins = []
+    for condition, checkpoint in enumerate(checkpoints):
+        info = loadmat(checkpoint)
+        for spike_time in info["spike_time"].ravel():
+            # The inherited extractor aligns each clip to a 500-sample boundary.
+            clip_origins.append({"condition": condition, "spike_time_1based": int(spike_time),
+                                 "window_start_1based": 500 * (int(spike_time) // 500) + 1})
+        if int(info["num_spike"].item()) != len(clip_origins):
+            raise ValueError(f"Region {center}: cumulative spike count and metadata disagree")
+    if len(clips) != len(clip_origins):
+        raise ValueError(f"Region {center}: extracted clips and spike metadata disagree")
     clip_manifest = []
-    for path in clips:
+    for index, (path, origin) in enumerate(zip(clips, clip_origins), start=1):
+        if path.name != f"nmm_{index}.mat":
+            raise ValueError(f"Region {center}: missing clip index {index}")
         data = loadmat(path, variable_names=["data"])["data"]
         if data.shape != (500, 994) or not np.isfinite(data).all():
             raise ValueError(f"Invalid extracted clip: {path}")
-        clip_manifest.append({"path": path.relative_to(region_dir).as_posix(), "sha256": digest(path)})
+        clip_manifest.append({"path": path.relative_to(region_dir).as_posix(), "sha256": digest(path), **origin})
     return clip_manifest, digest(compatible)
 
 
@@ -130,11 +178,12 @@ def generate_region(job):
         "tvb_time_step_ms": DT_MS, "sampling_rate_hz": 1000 / (DT_MS * EXTRACTION_DECIMATION),
         "connectivity_sha256": digest(args.connectivity), "leadfield_sha256": digest(leadfield),
         "extractor_sha256": digest(args.extractor_dir / "process_region.m"), "compatible_extractor_sha256": compatible_sha,
-        "tvb_version": version("tvb-library"), "generation_seconds": generation_seconds,
+        "tvb_version": version("tvb-library"), "python_version": platform.python_version(),
+        "generation_seconds": generation_seconds,
         "total_seconds": time.monotonic() - started, "clips": clip_manifest,
     }
     (region_dir / "manifest.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    print(f"region {center}: {len(clips)} accepted spikes in {record['total_seconds']:.1f}s", flush=True)
+    print(f"region {center}: {len(clip_manifest)} accepted spikes in {record['total_seconds']:.1f}s", flush=True)
     return record
 
 
@@ -147,6 +196,7 @@ def main():
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--chunks", type=int, default=10)
+    p.add_argument("--preflight-only", action="store_true", help="Check imports, anatomy and Octave without generation")
     args = p.parse_args()
     if not shutil.which("octave") or not (args.extractor_dir / "process_region.m").is_file():
         p.error("Octave and the per-region process_region.m extractor are required")
@@ -160,6 +210,10 @@ def main():
     args.out.mkdir(parents=True, exist_ok=False)
     for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMBA_NUM_THREADS"):
         os.environ[name] = "1"
+    preflight = verify_environment(args)
+    (args.out / "environment.json").write_text(json.dumps(preflight, indent=2) + "\n", encoding="utf-8")
+    if args.preflight_only:
+        return
     with ProcessPoolExecutor(min(args.workers, len(args.regions))) as pool:
         records = list(pool.map(generate_region, ((center, args) for center in args.regions)))
     (args.out / "summary.json").write_text(json.dumps({
