@@ -62,6 +62,7 @@ def read_archives(paths, gain_hash, scratch):
                 if (region != record or not 0 <= center < 994 or region["sampling_rate_hz"] != 500
                         or region["leadfield_sha256"] != gain_hash):
                     raise ValueError(f"Inconsistent generation provenance for {root} in {path}")
+                provenance[-1].setdefault("excluded_boundary_spikes", [])
                 for entry in region["clips"]:
                     member = root / entry["path"]
                     payload = tar.extractfile(members[member]).read()
@@ -69,8 +70,14 @@ def read_archives(paths, gain_hash, scratch):
                                 entry["window_start_1based"], entry["spike_time_1based"],
                                 member.as_posix(), entry["sha256"])
                     if (hash_bytes(payload).hexdigest() != clip.digest or clip.start < 1
-                            or (clip.start - 1) % 500 or not clip.start <= clip.spike < clip.start + 500):
+                            or (clip.start - 1) % 500):
                         raise ValueError(f"Invalid clip hash or window: {member}")
+                    # Inherited MATLAB floor(t/500) puts exact boundary peaks outside the clip.
+                    if clip.spike == clip.start - 1 and clip.spike > 0:
+                        provenance[-1]["excluded_boundary_spikes"].append(vars(clip))
+                        continue
+                    if not clip.start <= clip.spike < clip.start + 500:
+                        raise ValueError(f"Unexpected spike outside clip: {member}")
                     window = (center, clip.seed, clip.condition, clip.start)
                     if window in seen_windows or clip.digest in seen_digests:
                         continue
@@ -242,7 +249,7 @@ def main():
                for clip, row, patch in zip(clips, label_rows, patches)],
         cases=case_manifest, snr_db=prior.SNR_LEVELS, shuffled_seed=20261222,
         patch_rule="First archived test row per center supplies both 10-region patch and positive peak scale; paired amplitude ratios can favor one focus",
-        n_scores=len(frame), unique_eeg_inputs=frame.eeg_sha256.nunique(),
+        eligible_windows=len(available), n_scores=len(frame), unique_eeg_inputs=frame.eeg_sha256.nunique(),
     )
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 

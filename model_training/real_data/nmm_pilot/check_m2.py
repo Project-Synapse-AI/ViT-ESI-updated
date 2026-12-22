@@ -51,7 +51,7 @@ def check(shard):
     digest = (dest / 'results.sha256').read_text().strip()
     archive = dest / 'results.tar.gz'
     if not archive.exists() or sha256(archive.read_bytes()).hexdigest() != digest:
-        assert 0 < objects['results.tar.gz'] < 250_000_000
+        assert 0 < objects['results.tar.gz'] < 350_000_000
         blob = read('results.tar.gz')
         assert sha256(blob).hexdigest() == digest
         archive.write_bytes(blob)
@@ -87,4 +87,3 @@ if __name__ == '__main__':
 
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(check, JOBS))
-
