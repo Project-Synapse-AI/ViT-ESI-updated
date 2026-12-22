@@ -22,6 +22,29 @@ Review `preview.json` and `job.json`. The generator only writes local files. Upl
 
 The runtime writes stage progress, an exit code, logs, extracted clips, and manifests to the results prefix shown in `preview.json`. It records intermediate valid extracts even when generation exits unsuccessfully. Raw simulation data is excluded from the results archive to keep storage and transfer costs bounded. The independently generated clips contain 500 time samples and 994 cortical regions. Each has a recorded condition, detected spike time and window start, with the simulation seed in its parent region manifest. Clips from the same region/condition/window share a simulation lineage and must remain together when used for subsequent splits.
 
+## Recoverable outputs
+
+Use a new run ID for each attempt. After each condition the job copies the original
+2 kHz chunks to `results/checkpoints/a<region>/condition-<index>/` and checks the
+destination SHA-256 values. Only consume prefixes with a parseable `complete.json`
+and matching file sizes and hashes. A failed attempt can leave partial files.
+The generator does not automatically resume. To repeat extraction, restore the
+three verified sets of chunks together under `source/raw_nmm/a<region>/` using their
+original filenames in a fresh region directory with the matching anatomy file.
+
+The separate `library/` checkpoint contains the region manifest, extracted
+500 × 994 matrices and `unscaled_focus.npy` (one 500-sample trace per manifest
+clip in order, before the extractor adjusted focal amplitude). Join files by
+basename within the region. Keep the off-focus columns as background. Set
+patch extent, spatial decay, projected noise and relative timing at assembly.
+Record the transformation recipe with the source IDs. Use independent simulation
+lineages for development and test. Never count multiple noise draws as independent spikes.
+
+The 12-region pilot stages about 14.35 GB of raw files plus compact clips and
+the final archive. Check storage and download costs before scaling up. Retain
+raw checkpoints until successful extraction and independent verification of
+the compact library. Deletion requires a separate decision.
+
 ## Local preflight
 
 Use Python 3.14.4, the adjacent `requirements-tvb.lock`, and Octave with the `signal` package. The generator supports a dependency and anatomy check that does not simulate new data:

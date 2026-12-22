@@ -71,5 +71,5 @@ stage 'Preflight, TVB simulation and extraction'
 timeout --kill-after=30s 24200 "$work/venv/bin/python" "$work/model_training/real_data/generate_fresh_nmm.py" \
     --connectivity "$work/anatomy/connectivity_998.zip" --extractor-dir "$work/extractor" \
     --out "$work/regions" --regions 0 90 180 270 360 450 541 631 721 811 901 992 \
-    --seed 809164922 --workers 4 --chunks 10
+    --seed 809164922 --workers 4 --chunks 10 --checkpoint-dir "$output/checkpoints"
 stage 'Generation completed, archiving extracted clips'

@@ -121,6 +121,42 @@ def extract_region(center, region_dir, extractor_dir, leadfield_name):
     return clip_manifest, digest(compatible)
 
 
+def publish_checkpoint(destination, files, metadata):
+    """Write to a fresh prefix. Only a verified manifest marks it complete."""
+    destination.mkdir(parents=True, exist_ok=False)
+    entries = []
+    for path in files:
+        checksum = digest(path)
+        target = destination / path.name
+        shutil.copyfile(path, target)
+        if digest(target) != checksum:
+            raise IOError(f"Checkpoint verification failed for {target}")
+        entries.append({"file": path.name, "bytes": path.stat().st_size, "sha256": checksum})
+    manifest = {**metadata, "files": entries}
+    (destination / "complete.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+
+def save_unscaled_focus(region_dir, center, clips):
+    """Preserve the original focus trace so scaling can be changed later."""
+    import numpy as np
+    from scipy.io import loadmat
+
+    raw = region_dir / "source/raw_nmm" / f"a{center}"
+    traces = np.empty((len(clips), 500), dtype=np.float32)
+    for condition in sorted({clip["condition"] for clip in clips}):
+        path = raw / f"mean_iter_{condition}_a_iter_{center}_ds.mat"
+        activity = loadmat(path, variable_names=["all_data"])["all_data"]
+        for index, clip in enumerate(clips):
+            if clip["condition"] == condition:
+                start = clip["window_start_1based"] - 1
+                traces[index] = activity[start:start + 500, center]
+    if not np.isfinite(traces).all():
+        raise ValueError("Non-finite original focus waveform")
+    path = region_dir / "unscaled_focus.npy"
+    np.save(path, traces, allow_pickle=False)
+    return path
+
+
 def generate_region(job):
     import numpy as np
     from scipy.io import loadmat, savemat
@@ -169,6 +205,14 @@ def generate_region(job):
             if not np.isfinite(packed).all():
                 raise ValueError(f"Region {center}: non-finite TVB output")
             savemat(raw / f"mean_iter_{i}_a_iter_{center}_{chunk}.mat", {"data": packed, "time": t, "A": excitation})
+        if args.checkpoint_dir:
+            files = [raw / f"mean_iter_{i}_a_iter_{center}_{chunk}.mat" for chunk in range(args.chunks)]
+            publish_checkpoint(args.checkpoint_dir / f"a{center}" / f"condition-{i}", files, {
+                "region": center, "seed": args.seed, "condition_seeds": seeds[-1],
+                "input_mean": mean, "noise_factor": deviation, "tvb_time_step_ms": DT_MS,
+                "connectivity_sha256": digest(args.connectivity), "generator_sha256": digest(Path(__file__)),
+                "tvb_version": version("tvb-library"),
+            })
         print(f"region {center}: generated condition {i + 1}/{len(CONDITIONS)}", flush=True)
     generation_seconds = time.monotonic() - started
     clip_manifest, compatible_sha = extract_region(center, region_dir, args.extractor_dir, leadfield.name)
@@ -182,7 +226,14 @@ def generate_region(job):
         "generation_seconds": generation_seconds,
         "total_seconds": time.monotonic() - started, "clips": clip_manifest,
     }
-    (region_dir / "manifest.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    focus = save_unscaled_focus(region_dir, center, clip_manifest)
+    record["unscaled_focus_sha256"] = digest(focus)
+    manifest_path = region_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    if args.checkpoint_dir:
+        files = [region_dir / clip["path"] for clip in clip_manifest]
+        publish_checkpoint(args.checkpoint_dir / f"a{center}" / "library",
+                           [manifest_path, focus, *files], {"region": center, "seed": args.seed})
     print(f"region {center}: {len(clip_manifest)} accepted spikes in {record['total_seconds']:.1f}s", flush=True)
     return record
 
@@ -192,6 +243,7 @@ def main():
     p.add_argument("--connectivity", type=Path, required=True)
     p.add_argument("--extractor-dir", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--checkpoint-dir", type=Path, help="Fresh persistent prefix for verified raw and extracted data")
     p.add_argument("--regions", type=int, nargs="+", required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--workers", type=int, default=4)
@@ -208,6 +260,8 @@ def main():
     args.connectivity = args.connectivity.resolve()
     args.extractor_dir = args.extractor_dir.resolve()
     args.out.mkdir(parents=True, exist_ok=False)
+    if args.checkpoint_dir:
+        args.checkpoint_dir.mkdir(parents=True, exist_ok=False)
     for name in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMBA_NUM_THREADS"):
         os.environ[name] = "1"
     preflight = verify_environment(args)
