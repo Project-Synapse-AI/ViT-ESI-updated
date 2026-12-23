@@ -83,6 +83,17 @@ Means are pulled up by a minority of large misses. The medians over all cases ar
 
 The truth has 0.2% of its energy outside activity and 173 labelled regions per case on average (73 single, 206 multiple).
 
+### Whole-cortex LE by source count, mm
+
+| | Single, raw | Single, scaled | 2–4 sources, raw | 2–4 sources, scaled |
+|---|---:|---:|---:|---:|
+| ViTESI 6L | **5.8** | 12.4 | 53.9 | 47.3 |
+| ViTESI 3L | **7.0** | 21.7 | 55.3 | 46.8 |
+| Original DeepSIF | 13.7 | 13.6 | 50.3 | 50.1 |
+| sLORETA | 14.5 | 31.0 | 45.3 | 61.7 |
+
+**The 42 mm average for raw 6L is driven by the multi-source cases.** This measure compares only the strongest true region with the strongest predicted one, so with several sources it can pair two different sources. With one source, raw 6L is 5.8 mm off. SEREEGA is ViTESI's training family, so this is not a ranking against DeepSIF.
+
 ### Against the rules set in advance
 
 - **Scaling contributes to timing: yes** for both depths.
@@ -93,7 +104,7 @@ The truth has 0.2% of its energy outside activity and 173 labelled regions per c
 ### What this means
 
 - Raw ViTESI produces about as much output when nothing is active as when something is. The cosine loss never penalises that. Scaling removes about half of it by borrowing the EEG's amplitude over time.
-- The 15 December lead holds in direction. Case 3 goes from 10 to 0 ms for 6L and 14 to 2 ms for 3L here, not from 46–50 ms.
+- The single example from the 15 December audit was neither reproduced nor contradicted. It used sample 3 of `train8k_s0` with two older BrainForge checkpoints, while this study uses `test2k_s1` with the A4 weights.
 - Scaling is part of the ViTESI method as published, so the published timing scores stand. They should be described as model plus GFP scaling.
 - Do not scale DeepSIF or sLORETA for a fair table. Give each method its own intended output and state which one it is.
 - Single-frame scores cannot depend on this choice. That covers the event, EEG-peak and multi-peak protocols. The whole-window DeepSIF rule does depend on it.
