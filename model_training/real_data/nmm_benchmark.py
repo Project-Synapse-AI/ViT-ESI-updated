@@ -284,32 +284,37 @@ def check(job):
     return rows
 
 
-def parity(args):
-    """The same assembly code must reproduce the published M2-R timing inputs for the 12 single spikes."""
+def m2r_singles(args, b):
+    """Yield the 48 published M2-R single-spike inputs, rebuilt by this module's assembly code."""
     run = json.loads((args.m2r / "attenuation/manifest.json").read_bytes())
-    old = pd.read_csv(args.m2r.parent / "m2r-followup-20261223/timing/per_case.csv", dtype={"sample_id": str},
-                      usecols=["sample_id", "n_sources", "arm", "snr_db", "eeg_sha256"])
-    old = old[(old.n_sources == 1) & (old.arm == "native_native")].drop_duplicates(["sample_id", "snr_db"])
-    b = Benchmark(args.deepsif_root, args.cache)
     wanted = {c["digest"] for c in run["clips"]}
+    members = {c["member"] for c in run["clips"]}
     banks = {}
     for archive in run["archives"]:
         with tarfile.open(archive["path"]) as tar:
             for m in tar:
-                if m.isfile() and "/nmm_" in m.name and m.name.endswith(".mat") and "clip_info" not in m.name:
-                    if any(c["member"] == m.name.removeprefix("./") for c in run["clips"]):
-                        payload = tar.extractfile(m).read()
-                        if hash_bytes(payload).hexdigest() in wanted:
-                            banks[hash_bytes(payload).hexdigest()] = loadmat(io.BytesIO(payload))["data"]
-    matched = 0
+                if m.isfile() and m.name.removeprefix("./") in members:
+                    payload = tar.extractfile(m).read()
+                    if hash_bytes(payload).hexdigest() in wanted:
+                        banks[hash_bytes(payload).hexdigest()] = loadmat(io.BytesIO(payload))["data"]
     for i, clip in enumerate(run["clips"]):
         s = b.source(clip["center"], clip["patch"], banks[clip["digest"]], clip["archived_positive_peak_scale"])
-        fg = (s["topography"][:, None] * place(s["kernel"], clip["spike"] - clip["start"])[None]).astype(np.float32)
+        peak = clip["spike"] - clip["start"]
+        trace = place(s["kernel"], peak)
+        fg = (s["topography"][:, None] * trace[None]).astype(np.float32)
         noise = np.random.RandomState(run["cases"][i]["noise_seed"]).standard_normal((75, 500)).astype(np.float32)
         for snr in SNR_DB:
-            eeg = b.eeg(dict(foreground=fg, noise=noise), "none", snr)
-            expected = old[(old.sample_id == str(i)) & (old.snr_db == snr)].eeg_sha256.item()
-            matched += hash_bytes(eeg.tobytes()).hexdigest() == expected
+            yield i, snr, b.eeg(dict(foreground=fg, noise=noise), "none", snr), s, peak, trace
+
+
+def parity(args):
+    """The same assembly code must reproduce the published M2-R timing inputs for the 12 single spikes."""
+    old = pd.read_csv(args.m2r.parent / "m2r-followup-20261223/timing/per_case.csv", dtype={"sample_id": str},
+                      usecols=["sample_id", "n_sources", "arm", "snr_db", "eeg_sha256"])
+    old = old[(old.n_sources == 1) & (old.arm == "native_native")].drop_duplicates(["sample_id", "snr_db"])
+    expected = old.set_index(["sample_id", "snr_db"]).eeg_sha256
+    matched = sum(hash_bytes(eeg.tobytes()).hexdigest() == expected[str(i), snr]
+                  for i, snr, eeg, *_ in m2r_singles(args, Benchmark(args.deepsif_root, args.cache)))
     if matched != 48:
         raise ValueError(f"Only {matched} of 48 M2-R inputs reproduced")
     return matched
