@@ -17,6 +17,34 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 
 **This is rough.** With 12 foci the true AP spread could be as high as .37, which would need 212 foci for ±.05. It also assumes roughly normal differences and the same spread once background is added. The benchmark scoring will test that last assumption before launch.
 
+## What result would count as "close to DeepSIF"? (proposed)
+
+**These margins are proposals.** The user and team decide them before M3 is scored. They were written before the larger 12-foci benchmark was scored, but after seeing M2-R. The benchmark cannot confirm the claim because its foci were already examined.
+
+**Rule for the margins:** a model may give up at most about a fifth of DeepSIF's lead over sLORETA. In M2-R (12 singles, grown patches, foreground only) that lead was .35 in average precision (AP) and 8.1 mm in symmetric distance.
+
+| Measure | Proposed margin | Passes when the 95% interval for ViTESI minus DeepSIF | Reason |
+|---|---:|---|---|
+| AP | .075 | stays above −.075 | 21% of the lead |
+| Symmetric distance | 1.5 mm | stays below +1.5 mm | 19% of the lead, and far below the 11 mm typical spacing of touching regions |
+
+- **Where:** M3 single spikes, grown patches, `bg15`, scored at the largest observed EEG peak (`eeg_peak` in the #44 protocol), mean over the four SNRs, one value per focus. Intervals are two-sided 95% t intervals over foci.
+- **Claim:** "close to DeepSIF" needs **both** measures to pass, so no correction for two tests is needed. One pass is reported as one pass, not as closeness.
+- **Order:** 6L minus DeepSIF first. 3L minus DeepSIF is the planned second test, and counts as a claim only if 6L passes.
+- **Precision and recall always appear together**, with the number of regions marked. M2-R had 6L at +12 points precision and −19 points recall, so either one alone would mislead. They have no margin, and a pass must be described as a similar overall ranking and distance, not the same behaviour.
+- **Failed estimates:** if a model marks no regions, distance is undefined. Count these, and use the largest distance any model scored on that input set.
+- Pairs, patch size 10 and the other backgrounds are reported with intervals but carry no claim.
+
+**Chance of passing with 72 foci** (20,000 simulated studies using the M2-R means and spread)
+
+| If the truth is | AP | Distance | Both, 6L | Both, 3L |
+|---|---:|---:|---:|---:|
+| No difference | 82% | 99% | 82% | 92% |
+| The M2-R difference (AP −.044 for 6L, −.051 for 3L) | 22% | >99% | **22%** | **19%** |
+| No difference, spread 1.7 times larger | 39% | 76% | 39% | 49% |
+
+AP and Distance columns are for 6L. **AP decides the outcome.** If 6L really is .044 worse, as M2-R suggested, 72 foci will probably not show closeness, and even 120 foci pass only a third of the time. A margin of .10 would raise that to 59% at 72 foci, but gives away 28% of the lead. We do not recommend choosing the margin for that reason.
+
 ## Why one condition
 
 | | Condition 0 | Condition 1 | Condition 2 |
@@ -47,9 +75,9 @@ M2 rates are reused and the actual M1/M2 bill was never checked. Existing result
 
 ## Before launch
 
-1. **User logs in to Google Cloud.** The login has expired, so billing, remaining credits, quota, running VMs, disks and bucket contents are all unchecked today.
+1. **Cloud account, checked read-only on 23 December after login.** Billing is enabled, no jobs, VMs, disks or addresses remain, and the bucket holds 15.9 GB. Limits are 12 CPUs overall, 8 E2 CPUs and 250 GB of SSD, which fit three VMs. The remaining credit is not visible from the command line, so the user should check it in the console.
 2. Score the 12-foci benchmark and recompute the spread with background. Change the focus count if needed, before M3 exists.
-3. Small code change: the generator, extractor wrapper and job script are fixed to three conditions and a set list of foci. Test locally that condition 0 alone gives the same clips as before.
+3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. The Terraform submission step still accepts only M1 and M2, and needs an M3 phase after approval.
 4. Commit foci, seeds, cases and the scoring version.
 5. User approves the launch and the spending limit.
 
