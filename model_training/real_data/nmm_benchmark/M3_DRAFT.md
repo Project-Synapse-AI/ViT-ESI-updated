@@ -15,7 +15,7 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 
 80 foci leave room to lose eight. The 72 or more that remain also give 36 or more pairs with no shared focus. The six pairs at 0 ms and equal amplitude differed by +24 recall points (SD 36), so 36 pairs give about ±12 points.
 
-**This is rough.** With 12 foci the true AP spread could be as high as .37, which would need 212 foci for ±.05. It also assumes roughly normal differences and the same spread once background is added. The benchmark scoring will test that last assumption before launch.
+**This is rough.** With 12 foci the true AP spread could be as high as .37, which would need 212 foci for ±.05. It also assumes roughly normal differences. The spread with background was measured afterwards, see the update below.
 
 ## What result would count as "close to DeepSIF"? (proposed)
 
@@ -44,6 +44,20 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 | No difference, spread 1.7 times larger | 39% | 76% | 39% | 49% |
 
 AP and Distance columns are for 6L. **AP decides the outcome.** If 6L really is .044 worse, as M2-R suggested, 72 foci will probably not show closeness, and even 120 foci pass only a third of the time. A margin of .10 would raise that to 59% at 72 foci, but gives away 28% of the lead. We do not recommend choosing the margin for that reason.
+
+## Update after scoring the 12-foci benchmark
+
+The margins above are unchanged. [Results](RESULTS.md).
+
+With 15 dB background, the AP difference varies by .175 between foci (6L) and .163 (3L), a little less than in M2-R. **80 foci still fits.** 50 foci would give ±.05, or 138 if the true spread is at the top of its uncertainty. At 72 foci the expected half-widths are ±.041 AP, ±0.54 mm, ±4.3 points recall and ±3.3 points precision.
+
+| Chance that both measures pass, 6L | 72 foci | 80 foci | 120 foci |
+|---|---:|---:|---:|
+| No true difference | 95% | 97% | >99% |
+| The benchmark difference (−.043 AP, +0.20 mm) | 34% | 38% | 52% |
+| No true difference, spread 1.7 times larger | 56% | 62% | 78% |
+
+**The decision this leaves:** 80 foci measures the difference well but will probably not show closeness if 6L is really .043 worse. An 80% chance in that case needs about 235 foci, roughly USD 19 and 30 hours at the rates below. Our recommendation stays at 80, reported as an estimate with its interval whichever way it falls.
 
 ## Why one condition
 
@@ -76,8 +90,8 @@ M2 rates are reused and the actual M1/M2 bill was never checked. Existing result
 ## Before launch
 
 1. **Cloud account, checked read-only on 23 December after login.** Billing is enabled, no jobs, VMs, disks or addresses remain, and the bucket holds 15.9 GB. Limits are 12 CPUs overall, 8 E2 CPUs and 250 GB of SSD, which fit three VMs. The remaining credit is not visible from the command line, so the user should check it in the console.
-2. Score the 12-foci benchmark and recompute the spread with background. Change the focus count if needed, before M3 exists.
-3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. The Terraform submission step still accepts only M1 and M2, and needs an M3 phase after approval.
+2. ~~Score the 12-foci benchmark and recompute the spread with background.~~ Done 23 December, count stays at 80.
+3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. The Terraform submission step still accepts only M1 and M2, and needs an M3 phase after approval. Condition 0 alone gave exactly the same raw signal, spike time, clip and seeds as a run with all three conditions (focus 0, one five-second chunk, one clip, `nmm_pilot/compare_conditions.py`).
 4. Commit foci, seeds, cases and the scoring version.
 5. User approves the launch and the spending limit.
 

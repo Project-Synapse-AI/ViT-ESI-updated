@@ -59,7 +59,7 @@ def verify_environment(args):
     return report
 
 
-def extract_region(center, region_dir, extractor_dir, leadfield_name):
+def extract_region(center, region_dir, extractor_dir, leadfield_name, conditions):
     from scipy.io import loadmat
     import numpy as np
 
@@ -88,7 +88,7 @@ def extract_region(center, region_dir, extractor_dir, leadfield_name):
                        stdout=log, stderr=subprocess.STDOUT, check=True, timeout=1800)
     raw = region_dir / "source/raw_nmm" / f"a{center}"
     downsampled = list(raw.glob("*_ds.mat"))
-    if len(downsampled) != len(CONDITIONS):
+    if len(downsampled) != len(conditions):
         raise ValueError(f"Region {center}: missing downsampled time vectors")
     for path in downsampled:
         times = loadmat(path, variable_names=["all_time"])["all_time"].ravel()
@@ -96,11 +96,13 @@ def extract_region(center, region_dir, extractor_dir, leadfield_name):
             raise ValueError(f"Region {center}: extractor did not preserve the 500 Hz timebase")
     clips = sorted((region_dir / f"source/nmm_fresh/a{center}").glob("nmm_*.mat"),
                    key=lambda path: int(path.stem.removeprefix("nmm_")))
-    checkpoints = sorted((region_dir / "source/nmm_fresh/clip_info").glob(f"iter*/iter_*_i_{center}.mat"))
-    if len(checkpoints) != len(CONDITIONS):
-        raise ValueError(f"Region {center}: extractor did not report all conditions; see extraction.log")
+    # The inherited extractor skips conditions without raw data and keeps the original index in the name.
+    clip_info = region_dir / "source/nmm_fresh/clip_info"
+    checkpoints = {i: clip_info / f"iter{i}/iter_{i}_i_{center}.mat" for i in conditions}
+    if {p for p in clip_info.glob(f"iter*/iter_*_i_{center}.mat")} != set(checkpoints.values()):
+        raise ValueError(f"Region {center}: extractor did not report exactly the requested conditions; see extraction.log")
     clip_origins = []
-    for condition, checkpoint in enumerate(checkpoints):
+    for condition, checkpoint in checkpoints.items():
         info = loadmat(checkpoint)
         for spike_time in info["spike_time"].ravel():
             # The inherited extractor aligns each clip to a 500-sample boundary.
@@ -180,7 +182,8 @@ def generate_region(job):
     excitation = np.full(998, 3.25)
     excitation[ATLAS_ALIASES.get(center, center)] = 3.5
     seeds = []
-    for i, (mean, deviation) in enumerate(CONDITIONS):
+    for i in args.conditions:
+        mean, deviation = CONDITIONS[i]
         initial, stochastic = map(int, np.random.SeedSequence([args.seed, center, i]).generate_state(2))
         seeds.append({"condition": i, "initial_state": initial, "stochastic": stochastic})
         np.random.seed(initial)
@@ -213,9 +216,9 @@ def generate_region(job):
                 "connectivity_sha256": digest(args.connectivity), "generator_sha256": digest(Path(__file__)),
                 "tvb_version": version("tvb-library"),
             })
-        print(f"region {center}: generated condition {i + 1}/{len(CONDITIONS)}", flush=True)
+        print(f"region {center}: generated condition index {i} of {args.conditions}", flush=True)
     generation_seconds = time.monotonic() - started
-    clip_manifest, compatible_sha = extract_region(center, region_dir, args.extractor_dir, leadfield.name)
+    clip_manifest, compatible_sha = extract_region(center, region_dir, args.extractor_dir, leadfield.name, args.conditions)
     record = {
         "region": center, "seed": args.seed, "condition_seeds": seeds, "chunks_per_condition": args.chunks,
         "purpose": "generation smoke" if args.chunks < 10 else "fresh pilot",
@@ -248,6 +251,8 @@ def main():
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--chunks", type=int, default=10)
+    p.add_argument("--conditions", type=int, nargs="+", default=list(range(len(CONDITIONS))),
+                   help="Indices into CONDITIONS. Seeds depend on the index, so a subset repeats the same runs")
     p.add_argument("--preflight-only", action="store_true", help="Check imports, anatomy and Octave without generation")
     args = p.parse_args()
     if not shutil.which("octave") or not (args.extractor_dir / "process_region.m").is_file():
@@ -256,6 +261,9 @@ def main():
         p.error("Supply local connectivity, positive seed/workers, and 1 to 10 chunks")
     if len(set(args.regions)) != len(args.regions) or any(not 0 <= center < 994 for center in args.regions):
         p.error("Regions must be unique IDs in 0..993")
+    args.conditions = sorted(args.conditions)
+    if len(set(args.conditions)) != len(args.conditions) or not set(args.conditions) <= set(range(len(CONDITIONS))):
+        p.error("Conditions must be unique indices into CONDITIONS")
     args.out = args.out.resolve()
     args.connectivity = args.connectivity.resolve()
     args.extractor_dir = args.extractor_dir.resolve()

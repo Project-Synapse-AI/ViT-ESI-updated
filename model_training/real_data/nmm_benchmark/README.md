@@ -1,6 +1,6 @@
 # Larger NMM benchmark · protocol fixed before scoring
 
-Built from the 315 windows M1 and M2 already produced. No new simulation, training or cloud use. **Nothing here has been scored yet.** Scoring uses the shared module from #44.
+Built from the 315 windows M1 and M2 already produced. No new simulation, training or cloud use. This protocol was committed before scoring (`3be30e8`). Scored on 23 December with the shared module from #44, see the [results](RESULTS.md).
 
 **What it can show.** It still has 12 independent foci, and earlier rounds already looked at all of them. More windows make each focus's average steadier but do not add independent evidence. Treat results as development evidence. The held-out test is M3 ([draft plan](M3_DRAFT.md)).
 

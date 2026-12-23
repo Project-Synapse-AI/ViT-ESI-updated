@@ -68,8 +68,8 @@ python_bin="$work/python/cpython-3.14.4-linux-x86_64-gnu/bin/python3.14"
 timeout 1200 "$work/uv" pip sync --python "$work/venv/bin/python" --only-binary=:all: "$work/requirements.txt"
 
 stage 'Preflight, TVB simulation and extraction'
-timeout --kill-after=30s 24200 "$work/venv/bin/python" "$work/model_training/real_data/generate_fresh_nmm.py" \
+timeout --kill-after=30s @GENERATION_SECONDS@ "$work/venv/bin/python" "$work/model_training/real_data/generate_fresh_nmm.py" \
     --connectivity "$work/anatomy/connectivity_998.zip" --extractor-dir "$work/extractor" \
-    --out "$work/regions" --regions 0 90 180 270 360 450 541 631 721 811 901 992 \
-    --seed 809164922 --workers 4 --chunks 10 --checkpoint-dir "$output/checkpoints"
+    --out "$work/regions" --regions @REGIONS@ \
+    --seed @SEED@ --workers 4 --chunks 10 --conditions @CONDITIONS@ --checkpoint-dir "$output/checkpoints"
 stage 'Generation completed, archiving extracted clips'
