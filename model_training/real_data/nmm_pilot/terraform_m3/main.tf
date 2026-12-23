@@ -1,0 +1,146 @@
+terraform {
+  required_version = ">= 1.5"
+}
+
+# One apply submits one contiguous range of M3 tasks (four foci each) as a Batch job.
+# Nothing is submitted without `approval`. Existing objects and the bucket are never managed here.
+variable "bundle" {
+  type        = string
+  description = "Folder written by prepare_batch_pilot.py --plan"
+}
+variable "foci_count" {
+  type        = number
+  description = "Approved number of foci. Must match the bundle"
+}
+variable "task_count" {
+  type        = number
+  description = "Approved number of tasks. Must match the bundle"
+}
+variable "first_task" { type = number }
+variable "last_task" {
+  type        = number
+  description = "Inclusive"
+}
+variable "retry" {
+  type        = bool
+  default     = false
+  description = "Rerun one failed task from a new bundle with a new run ID"
+}
+variable "machine" {
+  type    = string
+  default = "e2-standard-4"
+  validation {
+    condition     = contains(["e2-standard-4", "n2-standard-4"], var.machine)
+    error_message = "Use e2-standard-4 or n2-standard-4."
+  }
+}
+variable "vms" {
+  type    = number
+  default = 1
+}
+variable "spending_limit_usd" {
+  type        = number
+  description = "Approved limit for all of M3"
+}
+variable "committed_usd" {
+  type        = number
+  description = "M3 VM cost so far, plus the worst case of any range still running"
+}
+variable "reserve_usd" {
+  type        = number
+  description = "Kept back for storage and download"
+}
+variable "approval" {
+  type        = string
+  default     = ""
+  description = "Link to the user's approval. Empty allows plan only"
+}
+
+locals {
+  preview = jsondecode(file("${var.bundle}/preview.json"))
+  job     = jsondecode(file("${var.bundle}/job.json"))
+  group   = local.job.taskGroups[0]
+  bucket  = local.group.taskSpec.volumes[0].gcs.remotePath
+  tasks   = var.last_task - var.first_task + 1
+  id      = format("%s-t%03d-%03d", local.preview.run_id, var.first_task, var.last_task)
+  # VM rates from M2. Disk and address about USD 0.015 per hour, assumed.
+  hourly     = { "e2-standard-4" = 0.149, "n2-standard-4" = 0.21 }[var.machine]
+  max_hours  = tonumber(trimsuffix(local.group.taskSpec.maxRunDuration, "s")) / 3600
+  worst_case = local.tasks * local.max_hours * local.hourly
+  spec = merge(local.job, {
+    allocationPolicy = merge(local.job.allocationPolicy, {
+      instances = [{ policy = merge(local.job.allocationPolicy.instances[0].policy, { machineType = var.machine }) }]
+    })
+    labels = merge(local.job.labels, { scope = "m3" })
+    taskGroups = [{
+      taskCount        = local.tasks
+      parallelism      = var.vms
+      taskCountPerNode = 1
+      taskSpec = merge(local.group.taskSpec, {
+        maxRetryCount = 0
+        environment   = { variables = { TASK_OFFSET = tostring(var.first_task) } }
+      })
+    }]
+  })
+}
+
+resource "terraform_data" "range" {
+  triggers_replace = [local.id, sha256(jsonencode(local.spec))]
+  input            = { id = local.id, machine = var.machine, vms = var.vms, tasks = local.tasks, spec_sha256 = sha256(jsonencode(local.spec)) }
+  lifecycle {
+    precondition {
+      condition     = can(regex("^nmm-m3-[a-z0-9-]{1,40}$", local.preview.run_id)) && filesha256("${var.bundle}/inputs.zip") == local.preview.archive_sha256 && sha256(local.group.taskSpec.runnables[0].script.text) == local.preview.script_sha256
+      error_message = "Bundle is not a verified M3 bundle."
+    }
+    precondition {
+      condition     = var.foci_count == local.preview.pilot_regions && var.task_count == local.preview.tasks && jsonencode(local.preview.conditions) == "[0]"
+      error_message = "Foci, tasks or condition differ from the approved plan."
+    }
+    precondition {
+      condition     = var.first_task >= 0 && var.first_task <= var.last_task && var.last_task < var.task_count && floor(var.first_task) == var.first_task && floor(var.last_task) == var.last_task
+      error_message = "Task range is outside the plan."
+    }
+    precondition {
+      condition     = (var.first_task > 0 && !var.retry) || (var.first_task == var.last_task && var.vms == 1)
+      error_message = "Task 0 and any retry must run alone."
+    }
+    precondition {
+      condition     = contains([1, 2], var.vms) && (var.machine == "e2-standard-4" || var.vms == 1)
+      error_message = "At most two E2 VMs and one N2 VM, for 12 CPUs in total."
+    }
+    precondition {
+      condition     = var.committed_usd >= 0 && var.reserve_usd > 0 && var.committed_usd + local.worst_case + var.reserve_usd <= var.spending_limit_usd
+      error_message = "Even if every task hits its time limit, the range must fit the spending limit. Submit fewer tasks."
+    }
+  }
+  provisioner "local-exec" {
+    interpreter = ["PowerShell.exe", "-NoProfile", "-NonInteractive", "-Command"]
+    environment = { BUNDLE = abspath(var.bundle), SPEC = jsonencode(local.spec), ID = local.id, RUN = local.preview.run_id, BUCKET = local.bucket, UPLOAD = var.first_task == 0 || var.retry ? "yes" : "no", APPROVAL = var.approval }
+    command     = <<-PS
+      $ErrorActionPreference='Stop'
+      if ($env:APPROVAL -notmatch '^https://github\.com/') { throw 'Not approved. Set approval to the link of the recorded user approval.' }
+      if ((Get-Date) -ge [datetime]'2026-12-31') { throw 'No M3 launches after 30 December.' }
+      $file=Join-Path $env:BUNDLE ($env:ID + '.json')
+      [IO.File]::WriteAllText($file,$env:SPEC,(New-Object Text.UTF8Encoding($false)))
+      if ($env:UPLOAD -eq 'yes') {
+        gcloud.cmd storage cp (Join-Path $env:BUNDLE 'inputs.zip') "gs://$env:BUCKET/$env:RUN/inputs.zip" --if-generation-match=0 --project=fyp-eeg-inverse --quiet
+        if ($LASTEXITCODE) { throw 'Upload failed or prefix already used. Check before retrying.' }
+      }
+      gcloud.cmd batch jobs submit $env:ID --config=$file --location=us-central1 --project=fyp-eeg-inverse --quiet --format="value(name)"
+      exit $LASTEXITCODE
+    PS
+  }
+}
+
+output "range" {
+  value = {
+    job              = local.id
+    foci             = var.foci_count
+    tasks            = local.tasks
+    vms              = var.vms
+    worst_case_usd   = local.worst_case
+    left_after_usd   = var.spending_limit_usd - var.committed_usd - var.reserve_usd - local.worst_case
+    results_prefix   = local.preview.results_prefix
+    approval_on_file = var.approval != ""
+  }
+}

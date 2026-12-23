@@ -1,6 +1,6 @@
 # M3 draft · held-out NMM test · for review, not approved to run
 
-**Recommendation:** 80 new foci, one simulation run each, condition 0 only. Estimated **about USD 6.50, 11 to 13 hours**. Suggested spending limit USD 10.
+**Two sizes are on the table.** 80 new foci (about USD 6.50) measure the difference well. [240 foci](#option-with-240-foci) (about USD 19) are needed for a likely verdict on closeness if 6L is slightly worse, as the benchmark suggests. Both use one simulation run per focus and condition 0 only.
 
 ## Why 80 foci
 
@@ -57,7 +57,7 @@ With 15 dB background, the AP difference varies by .175 between foci (6L) and .1
 | The benchmark difference (−.043 AP, +0.20 mm) | 34% | 38% | 52% |
 | No true difference, spread 1.7 times larger | 56% | 62% | 78% |
 
-**The decision this leaves:** 80 foci measures the difference well but will probably not show closeness if 6L is really .043 worse. An 80% chance in that case needs about 235 foci, roughly USD 19 and 30 hours at the rates below. Our recommendation stays at 80, reported as an estimate with its interval whichever way it falls.
+**The decision this leaves:** 80 foci measures the difference well but will probably not show closeness if 6L is really .043 worse. An 80% chance in that case needs about 235 foci, roughly USD 19 and 30 hours at the rates below. Choose 80 if an estimate with its interval is enough, and 240 if the team wants a verdict against the margins.
 
 ## Why one condition
 
@@ -87,11 +87,44 @@ No focus of 12 had zero yield, but that only rules out zero-yield rates above ab
 
 M2 rates are reused and the actual M1/M2 bill was never checked. Existing results (15.8 GB) add about $0.32 a month. For comparison, 80 foci with all three conditions would take about 30 hours and USD 16 to 17.
 
+## Option with 240 foci
+
+Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **Neither option is approved.** Foci cannot be added after seeing model differences, so the size has to be chosen now.
+
+| | 80 foci | 240 foci |
+|---|---:|---:|
+| Expected AP half-width | ±.039 | ±.022 |
+| Chance of passing both margins if 6L is .043 worse | 38% | 81% |
+| Tasks of four foci | 20 | 60 |
+| Machine time (three VMs, two E2 and one N2) | 9.7 h | 29 h |
+| Realistic total with checks between rounds | 11 to 13 h | 32 to 36 h |
+| VMs | $4.49 | $13.52 |
+| Boot disks and addresses, assumed rate | $0.44 | $1.32 |
+| Storage for one month | $0.81 (40 GB) | $2.42 (121 GB) |
+| Download of results | $0.50 (4.2 GB) | $1.51 (12.6 GB) |
+| **Estimated total** | **$6.24** | **$18.76** |
+| Suggested spending limit | $10 | $25 |
+
+**Where the figures come from.** Raw output is 398 MB per focus for one condition, from the M1 and M2 manifests. Clips average 52 MB per focus, stored twice (library and archive) and downloaded once. Task times are a third of the measured M2 simulation time plus six minutes of setup: 1.44 and 1.63 h on E2. The N2 time (1.33 h) is scaled from a three-focus run, so it is less certain. The actual M1 and M2 bill, the disk and address rates and the remaining credit are still unchecked.
+
+**Stop conditions for 240 foci**
+- Task 0 alone. Stop if any check fails, it takes over 2.5 hours, or two or more of its four foci have no usable window.
+- Then tasks 1 to 5. After these 24 foci, stop if more than 20% have no usable window or the projected total passes $25.
+- Then rounds of 18 tasks, with the same cost and yield check after each. A round is refused if its worst case would break the limit.
+- Three-hour limit per task, no automatic retries, one rerun with the same seeds for an infrastructure failure. Stop if more than three tasks fail.
+- **Start by 28 December.** No launches after 30 December, and everything downloaded and hash-checked by 1 January. If generation stops early, use every finished focus and report the smaller count. The decision to stop never uses model scores.
+
+**Can the raw output be deleted after hash-checked extraction?** Yes for the planned analysis, which needs only the clips, the original focal traces and the manifests. Those are in the archive we download. Two things are lost:
+- **Different windows.** Rejected or badly placed spikes can only be cut again from raw data. In M1 and M2, 100 of 315 windows were dropped because the spike sat near the edge.
+- **An exact copy.** The same seeds gave identical raw data twice on this laptop, but a cloud run has never been compared with a rerun elsewhere.
+
+Deleting saves little, since 96 GB costs about $1.90 a month. Downloading all of it would cost about $11.50. We suggest keeping the raw data until the clips are verified and scored, then letting the user decide before the credits expire on 3 January. The bucket keeps deleted files for seven more days and those are still billed.
+
 ## Before launch
 
 1. **Cloud account, checked read-only on 23 December after login.** Billing is enabled, no jobs, VMs, disks or addresses remain, and the bucket holds 15.9 GB. Limits are 12 CPUs overall, 8 E2 CPUs and 250 GB of SSD, which fit three VMs. The remaining credit is not visible from the command line, so the user should check it in the console.
 2. ~~Score the 12-foci benchmark and recompute the spread with background.~~ Done 23 December, count stays at 80.
-3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. The Terraform submission step still accepts only M1 and M2, and needs an M3 phase after approval. Condition 0 alone gave exactly the same raw signal, spike time, clip and seeds as a run with all three conditions (focus 0, one five-second chunk, one clip, `nmm_pilot/compare_conditions.py`).
+3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. `nmm_pilot/terraform_m3/` submits ranges of tasks and checks foci count, task count and spending limit. It has only been validated and planned. It refuses to submit without a recorded approval. M3 still needs a script that downloads and verifies all tasks, like `check_m2.py`. Condition 0 alone gave exactly the same raw signal, spike time, clip and seeds as a run with all three conditions (focus 0, one five-second chunk, one clip, `nmm_pilot/compare_conditions.py`).
 4. Commit foci, seeds, cases and the scoring version.
 5. User approves the launch and the spending limit.
 

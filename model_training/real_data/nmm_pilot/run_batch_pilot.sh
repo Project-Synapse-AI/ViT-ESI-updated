@@ -4,7 +4,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 storage=/mnt/disks/nmm-pilot
 run_id=@RUN_ID@
-output="$storage/$run_id/results"
+@SELECT_TASK@output="$storage/$run_id/results"
 work=$(mktemp -d /var/tmp/fyp-nmm-pilot.XXXXXXXX)
 mkdir -p "$output"
 touch "$work/pilot.log"
@@ -38,7 +38,7 @@ finish() {
     fi
     cp "$work/pilot.log" "$output/pilot.log"
     printf '%s\n' "$status" > "$output/exit-code.txt"
-    exit "$status"
+    @CLEANUP@exit "$status"
 }
 trap finish EXIT
 

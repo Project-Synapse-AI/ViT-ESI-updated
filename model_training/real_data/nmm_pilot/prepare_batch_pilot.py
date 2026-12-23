@@ -10,6 +10,14 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+# With --plan one Batch job runs many tasks. Each picks its own foci and output prefix, then frees the
+# disk, because Batch reuses a VM for later tasks.
+SELECT_TASK = """tasks=({tasks})
+task=$((BATCH_TASK_INDEX + TASK_OFFSET))
+regions=${{tasks[$task]:?No foci for task $task}}
+run_id_task=$(printf 'task-%03d' "$task")
+[ ! -e "$storage/$run_id/$run_id_task" ] || {{ echo "Output for $run_id_task already exists"; exit 1; }}
+"""
 PILOT_REGIONS = [0, 90, 180, 270, 360, 450, 541, 631, 721, 811, 901, 992]
 
 
@@ -29,6 +37,7 @@ def main():
     parser.add_argument("--regions", type=int, nargs="+", default=PILOT_REGIONS)
     parser.add_argument("--seed", type=int, default=809164922)
     parser.add_argument("--conditions", type=int, nargs="+", choices=(0, 1, 2), default=[0, 1, 2])
+    parser.add_argument("--plan", type=Path, help="m3_foci.py file. Supplies foci, seed and conditions")
     parser.add_argument("--max-run-seconds", type=int, default=28800, help="Batch limit for the whole task")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,61}[a-z0-9]", args.bucket):
@@ -36,6 +45,12 @@ def main():
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,61}[a-z0-9]", args.run_id):
         parser.error("Supply a lowercase Batch job ID using letters, digits and hyphens")
 
+    plan = json.loads(args.plan.read_text(encoding="utf-8")) if args.plan else None
+    if plan:
+        args.regions = [r for task in plan["tasks"] for r in task]
+        args.seed, args.conditions = plan["master_seed"], plan["conditions"]
+        if len(args.regions) != plan["count"] or set(args.regions) & set(plan["excluded"]) or max(map(len, plan["tasks"])) > 4:
+            parser.error("Invalid plan: wrong count, an excluded focus or more than four foci in a task")
     if (len(set(args.regions)) != len(args.regions) or not set(args.regions) <= set(range(994))
             or len(set(args.conditions)) != len(args.conditions) or args.seed < 1 or args.max_run_seconds < 7200):
         parser.error("Use unique regions in 0..993, unique conditions, a positive seed and at least 7200 seconds")
@@ -68,9 +83,14 @@ def main():
     script = script.replace("@RUN_ID@", args.run_id).replace("@ARCHIVE_SHA256@", archive_hash)
     # Setup and archiving keep 4,600 s of the task limit, as in the pilot.
     for key, value in {"GENERATION_SECONDS": args.max_run_seconds - 4600, "SEED": args.seed,
-                       "REGIONS": " ".join(map(str, args.regions)),
+                       "REGIONS": "$regions" if plan else " ".join(map(str, args.regions)),
+                       "SELECT_TASK": SELECT_TASK.format(tasks=" ".join(
+                           "'" + " ".join(map(str, t)) + "'" for t in plan["tasks"])) if plan else "",
+                       "CLEANUP": 'cd / && rm -rf "$work"\n    ' if plan else "",
                        "CONDITIONS": " ".join(map(str, args.conditions))}.items():
         script = script.replace(f"@{key}@", str(value))
+    if plan:
+        script = script.replace('output="$storage/$run_id/results"', 'output="$storage/$run_id/$run_id_task"')
     job = {
         "taskGroups": [{
             "taskSpec": {
@@ -105,6 +125,11 @@ def main():
         "pilot_regions": len(args.regions), "seed": args.seed, "conditions": args.conditions,
     }
     (args.out / "preview.json").write_text(json.dumps(preview, indent=2) + "\n", encoding="utf-8")
+    if plan:
+        preview = json.loads((args.out / "preview.json").read_text())
+        preview.update(tasks=len(plan["tasks"]), plan_sha256=sha256(args.plan), script_sha256=sha256(args.out / "job.sh"),
+                       results_prefix=f"gs://{args.bucket}/{args.run_id}/task-NNN/")
+        (args.out / "preview.json").write_text(json.dumps(preview, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(preview, indent=2))
 
 
