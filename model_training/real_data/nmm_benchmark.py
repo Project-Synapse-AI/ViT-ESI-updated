@@ -94,12 +94,12 @@ def valid_patches(pool, center, adjacency, hemispheres):
     return found
 
 
-def draw_rounds(units, rng):
-    """Four perfect matchings of the 12 foci. No pair of foci repeats and grown patches never overlap."""
+def draw_rounds(units, rng, n_rounds=ROUNDS):
+    """Perfect matchings of the foci. No pair of foci repeats and grown patches never overlap. An odd focus sits out."""
     centers, used, rounds = sorted(units), set(), []
-    while len(rounds) < ROUNDS:
+    while len(rounds) < n_rounds:
         for _ in range(10000):
-            shuffled = rng.permutation(centers).reshape(-1, 2).tolist()
+            shuffled = rng.permutation(centers)[:len(centers) // 2 * 2].reshape(-1, 2).tolist()
             r = len(rounds)
             keys = {tuple(sorted(p)) for p in shuffled}
             if not keys & used and all(set(units[a]["patches"][r]).isdisjoint(units[b]["patches"][r]) for a, b in shuffled):
@@ -248,8 +248,8 @@ class Benchmark:
 
 def check(job):
     """Rebuild a share of the cases from the manifest and test every property the protocol promises."""
-    root, cache, keys = job
-    b = Benchmark(root, cache)
+    root, cache, keys, *manifest = job
+    b = Benchmark(root, cache, *manifest)
     rows = []
     for sample_id, condition in keys:
         case = b.case(sample_id, condition)

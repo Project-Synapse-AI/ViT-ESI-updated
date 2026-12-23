@@ -1,7 +1,9 @@
-"""Score the 12-foci NMM benchmark with the frozen #44 protocol. Writes per-case rows only.
+"""Score the 12-foci NMM benchmark, or M3, with the frozen #44 protocol. Writes per-case rows only.
 
     python -m model_training.real_data.nmm_benchmark_score --reference-root ... --deepsif-root ... --m2r ...
-        --cache ... --out NEW_DIR [--smoke]
+        --cache ... --out NEW_DIR [--cases DIR] [--minutes N] [--smoke]
+
+Finished chunks are kept, so rerunning the same command after an interruption continues where it stopped.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -57,12 +59,14 @@ def score_chunk(job):
     args, keys, path = job
     if path.exists():
         return path
+    if args.deadline and time.time() > args.deadline:
+        return None
     torch.set_float32_matmul_precision("highest")
     if not _state:
-        b = Benchmark(args.deepsif_root, args.cache)
+        b = Benchmark(args.deepsif_root, args.cache, args.cases / "manifest.json")
         _state.update(b=b, models=Models(args.reference_root, args.deepsif_root, b.gain))
     b, models = _state["b"], _state["models"]
-    frozen = pd.read_csv(HERE / "eeg_inputs.csv").set_index(["sample_id", "condition", "background", "snr_db"]).eeg_sha256
+    frozen = pd.read_csv(args.cases / "eeg_inputs.csv").set_index(["sample_id", "condition", "background", "snr_db"]).eeg_sha256
     permutation = np.random.RandomState(SHUFFLE_SEED).permutation(994)
     records = []
     with torch.inference_mode(), threadpool_limits(1):
@@ -110,15 +114,20 @@ def main():
     for option in ("reference-root", "deepsif-root", "m2r", "cache", "out"):
         parser.add_argument(f"--{option}", required=True, type=Path)
     parser.add_argument("--smoke", action="store_true", help="Two cases per condition, plus the M2-R replay")
+    parser.add_argument("--cases", type=Path, default=HERE, help="Folder with manifest.json and eeg_inputs.csv")
+    parser.add_argument("--minutes", type=float, help="Start no new chunk after this long, then exit with code 3")
     args = parser.parse_args()
+    args.deadline = time.time() + 60 * args.minutes if args.minutes else None
+    if args.smoke and args.cases != HERE:
+        parser.error("--smoke replays the 12-foci benchmark only")
     if args.out.exists() or not torch.cuda.is_available():
         parser.error("Needs CUDA and a new --out directory")
-    keys = Benchmark(args.deepsif_root, args.cache).pairs_of()
+    keys = Benchmark(args.deepsif_root, args.cache, args.cases / "manifest.json").pairs_of()
     if args.smoke:
         keys = [k for c in CONDITIONS for k in [x for x in keys if x[1] == c][:2]]
     started = time.monotonic()
     code = [Path(__file__), *(Path(__file__).with_name(n) for n in ("nmm_benchmark.py", "shared_protocol.py", "common_peak.py"))]
-    stamp = hash_bytes("".join(sha256(p) for p in [*code, HERE / "manifest.json", HERE / "eeg_inputs.csv"]).encode()).hexdigest()
+    stamp = hash_bytes("".join(sha256(p) for p in [*code, args.cases / "manifest.json", args.cases / "eeg_inputs.csv"]).encode()).hexdigest()
     # Chunks are only reused by the same code and inputs.
     parts = args.out.with_name(f"{args.out.name}-parts-{stamp[:12]}")
     parts.mkdir(parents=True, exist_ok=True)
@@ -131,26 +140,35 @@ def main():
             print(f"{len(done)}/{len(jobs)} chunks, {time.monotonic() - started:.0f} s", flush=True)
         if replay:
             print("Published M2-R single-spike scores reproduced:", replay.result(), "of 192")
-    frame = pd.concat([pd.read_pickle(p) for p in done], ignore_index=True)
-    cases = average_events(frame, KEYS)
+    if None in done:
+        print(f"Time is up with {sum(p is not None for p in done)} of {len(jobs)} chunks finished. Run the same command again.")
+        raise SystemExit(3)
+    # A case never spans two chunks, so averaging per chunk gives the same rows with little memory.
+    cases, n_rows, empty = [], 0, []
+    for path in done:
+        frame = pd.read_pickle(path)
+        cases.append(average_events(frame, KEYS))
+        n_rows += len(frame)
+        actual = frame[frame.labels == "actual"]
+        empty.append(actual.groupby(["protocol", "model"]).map_empty.sum())
+    cases = pd.concat(cases, ignore_index=True)
     expected = len(keys) * len(BACKGROUND_DB) * len(SNR_DB) * 4 * 2
     if (cases.groupby("protocol").size() != expected).any() or cases.protocol.nunique() != 4:
         raise ValueError("Unexpected number of scored cases")
     args.out.mkdir(parents=True)
-    frame.to_csv(args.out / "rows.csv", index=False)
     cases.to_csv(args.out / "per_case.csv", index=False)
     here = Path(__file__).resolve().parent
     (args.out / "manifest.json").write_text(json.dumps(dict(
         commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         dirty=subprocess.check_output(["git", "status", "--porcelain", "-uno"], text=True).splitlines(),
         sha256={p.name: sha256(p) for p in (Path(__file__), here / "nmm_benchmark.py", here / "shared_protocol.py",
-                                          here / "common_peak.py", HERE / "manifest.json", HERE / "eeg_inputs.csv")},
+                                          here / "common_peak.py", args.cases / "manifest.json", args.cases / "eeg_inputs.csv")},
+        parts={p.name: sha256(p) for p in done},
         vitesi_sha256=prior.VITESI_HASHES, deepsif_sha256=prior.PUBLISHED_WEIGHTS_SHA256,
         torch=torch.__version__, device=torch.cuda.get_device_name(), smoke=args.smoke,
-        eeg_inputs=len(keys) * 12, rows=len(frame)), indent=2) + "\n", encoding="utf-8")
-    print(len(keys) * 12, "EEG inputs,", len(frame), "rows,", round(time.monotonic() - started), "s")
-    actual = frame[frame.labels == "actual"]
-    print("Empty maps", actual.groupby(["protocol", "model"]).map_empty.sum().unstack().to_string())
+        eeg_inputs=len(keys) * 12, rows=n_rows), indent=2) + "\n", encoding="utf-8")
+    print(len(keys) * 12, "EEG inputs,", n_rows, "rows,", round(time.monotonic() - started), "s")
+    print("Empty maps", pd.concat(empty).groupby(level=[0, 1]).sum().unstack().to_string())
 
 
 if __name__ == "__main__":
