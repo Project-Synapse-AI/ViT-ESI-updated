@@ -12,6 +12,7 @@ $env:TF_VAR_bundle=(Resolve-Path ../../../results/RUN_ID).Path
 $env:TF_VAR_project="PROJECT"; $env:TF_VAR_foci_count=240; $env:TF_VAR_task_count=60
 $env:TF_VAR_spending_limit_usd=30   # only if approved; $env:TF_VAR_reserve_usd=4
 terraform plan '-var=first_task=0' '-var=last_task=0' '-var=committed_usd=0' "-state=t000.tfstate" "-out=t000.plan"
+terraform apply "-state=t000.tfstate" t000.plan   # without -state, later plans are refused as stale
 ```
 
 | Step | Range for 240 foci | VMs | Before moving on |
