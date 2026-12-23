@@ -81,8 +81,10 @@ def main():
     archive_hash = sha256(archive)
     script = (HERE / "run_batch_pilot.sh").read_text(encoding="utf-8")
     script = script.replace("@RUN_ID@", args.run_id).replace("@ARCHIVE_SHA256@", archive_hash)
-    # Setup and archiving keep 4,600 s of the task limit, as in the pilot.
-    for key, value in {"GENERATION_SECONDS": args.max_run_seconds - 4600, "SEED": args.seed,
+    # Setup and archiving. The pilot kept 4,600 s. The setup steps' own time limits add up to 3,180 s, the
+    # slowest measured setup took 1,226 s and archiving about 1 s, so M3 keeps 3,600 s.
+    reserve = 3600 if plan else 4600
+    for key, value in {"GENERATION_SECONDS": args.max_run_seconds - reserve, "SEED": args.seed,
                        "REGIONS": "$regions" if plan else " ".join(map(str, args.regions)),
                        "SELECT_TASK": SELECT_TASK.format(tasks=" ".join(
                            "'" + " ".join(map(str, t)) + "'" for t in plan["tasks"])) if plan else "",

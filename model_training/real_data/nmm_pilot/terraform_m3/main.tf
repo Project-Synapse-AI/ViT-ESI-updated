@@ -8,6 +8,10 @@ variable "bundle" {
   type        = string
   description = "Folder written by prepare_batch_pilot.py --plan"
 }
+variable "project" {
+  type        = string
+  description = "Google Cloud project. Kept out of committed files"
+}
 variable "foci_count" {
   type        = number
   description = "Approved number of foci. Must match the bundle"
@@ -115,7 +119,7 @@ resource "terraform_data" "range" {
   }
   provisioner "local-exec" {
     interpreter = ["PowerShell.exe", "-NoProfile", "-NonInteractive", "-Command"]
-    environment = { BUNDLE = abspath(var.bundle), SPEC = jsonencode(local.spec), ID = local.id, RUN = local.preview.run_id, BUCKET = local.bucket, UPLOAD = var.first_task == 0 || var.retry ? "yes" : "no", APPROVAL = var.approval }
+    environment = { BUNDLE = abspath(var.bundle), SPEC = jsonencode(local.spec), ID = local.id, RUN = local.preview.run_id, BUCKET = local.bucket, PROJECT = var.project, UPLOAD = var.first_task == 0 || var.retry ? "yes" : "no", APPROVAL = var.approval }
     command     = <<-PS
       $ErrorActionPreference='Stop'
       if ($env:APPROVAL -notmatch '^https://github\.com/') { throw 'Not approved. Set approval to the link of the recorded user approval.' }
@@ -123,10 +127,10 @@ resource "terraform_data" "range" {
       $file=Join-Path $env:BUNDLE ($env:ID + '.json')
       [IO.File]::WriteAllText($file,$env:SPEC,(New-Object Text.UTF8Encoding($false)))
       if ($env:UPLOAD -eq 'yes') {
-        gcloud.cmd storage cp (Join-Path $env:BUNDLE 'inputs.zip') "gs://$env:BUCKET/$env:RUN/inputs.zip" --if-generation-match=0 --project=fyp-eeg-inverse --quiet
+        gcloud.cmd storage cp (Join-Path $env:BUNDLE 'inputs.zip') "gs://$env:BUCKET/$env:RUN/inputs.zip" --if-generation-match=0 --project=$env:PROJECT --quiet
         if ($LASTEXITCODE) { throw 'Upload failed or prefix already used. Check before retrying.' }
       }
-      gcloud.cmd batch jobs submit $env:ID --config=$file --location=us-central1 --project=fyp-eeg-inverse --quiet --format="value(name)"
+      gcloud.cmd batch jobs submit $env:ID --config=$file --location=us-central1 --project=$env:PROJECT --quiet --format="value(name)"
       exit $LASTEXITCODE
     PS
   }

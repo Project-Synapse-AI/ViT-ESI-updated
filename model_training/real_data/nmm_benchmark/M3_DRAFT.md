@@ -89,7 +89,7 @@ M2 rates are reused and the actual M1/M2 bill was never checked. Existing result
 
 ## Option with 240 foci
 
-Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **Neither option is approved.** Foci cannot be added after seeing model differences, so the size has to be chosen now.
+Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified and the margins are settled. Foci cannot be added after seeing model differences, so the size has to be chosen now.
 
 | | 80 foci | 240 foci |
 |---|---:|---:|
@@ -103,15 +103,27 @@ Prepared because 80 foci would probably end undecided if 6L really is .043 worse
 | Storage for one month | $0.81 (40 GB) | $2.42 (121 GB) |
 | Download of results | $0.50 (4.2 GB) | $1.51 (12.6 GB) |
 | **Estimated total** | **$6.24** | **$18.76** |
-| Suggested spending limit | $10 | $25 |
+| Suggested spending limit | $10 | $30 |
 
 **Where the figures come from.** Raw output is 398 MB per focus for one condition, from the M1 and M2 manifests. Clips average 52 MB per focus, stored twice (library and archive) and downloaded once. Task times are a third of the measured M2 simulation time plus six minutes of setup: 1.44 and 1.63 h on E2. The N2 time (1.33 h) is scaled from a three-focus run, so it is less certain. The actual M1 and M2 bill, the disk and address rates and the remaining credit are still unchecked.
 
+**Time limit and spending check.** Each task may run 3.5 hours: 3,600 s for setup and archiving, 9,000 s for generation. All setup time limits add up to 3,180 s, the slowest measured setup took 1,226 s, and archiving took about a second. Generation should take 4,700 to 5,200 s on E2, so it can run about 70% slower before a task is lost. The table adds the cost so far, the worst case of the round (every task at 3.5 hours) and $4 kept for storage and download.
+
+| Round | Tasks (E2 + N2) | Spent before, expected | Worst case of the round | Total to compare with the limit |
+|---|---|---:|---:|---:|
+| 1 | 1 + 0 | $0.00 | $0.52 | $4.52 |
+| 2 | 3 + 2 | $0.23 | $3.03 | $7.26 |
+| 3 | 12 + 6 | $1.48 | $10.67 | $16.14 |
+| 4 | 12 + 6 | $5.90 | $10.67 | $20.57 |
+| 5 | 12 + 6 | $10.33 | $10.67 | $25.00 |
+
+A $25 limit leaves nothing spare in the last round. If tasks cost 30% more than expected, it reaches $28.10. **$30 covers that**, and up to about 48% more, so we suggest $30.
+
 **Stop conditions for 240 foci**
 - Task 0 alone. Stop if any check fails, it takes over 2.5 hours, or two or more of its four foci have no usable window.
-- Then tasks 1 to 5. After these 24 foci, stop if more than 20% have no usable window or the projected total passes $25.
+- Then tasks 1 to 5. After these 24 foci, stop if more than 20% have no usable window or the projected total passes the approved limit.
 - Then rounds of 18 tasks, with the same cost and yield check after each. A round is refused if its worst case would break the limit.
-- Three-hour limit per task, no automatic retries, one rerun with the same seeds for an infrastructure failure. Stop if more than three tasks fail.
+- 3.5-hour limit per task, no automatic retries, one rerun with the same seeds for an infrastructure failure. Stop if more than three tasks fail.
 - **Start by 28 December.** No launches after 30 December, and everything downloaded and hash-checked by 1 January. If generation stops early, use every finished focus and report the smaller count. The decision to stop never uses model scores.
 
 **Can the raw output be deleted after hash-checked extraction?** Yes for the planned analysis, which needs only the clips, the original focal traces and the manifests. Those are in the archive we download. Two things are lost:
@@ -123,8 +135,8 @@ Deleting saves little, since 96 GB costs about $1.90 a month. Downloading all of
 ## Before launch
 
 1. **Cloud account, checked read-only on 23 December after login.** Billing is enabled, no jobs, VMs, disks or addresses remain, and the bucket holds 15.9 GB. Limits are 12 CPUs overall, 8 E2 CPUs and 250 GB of SSD, which fit three VMs. The remaining credit is not visible from the command line, so the user should check it in the console.
-2. ~~Score the 12-foci benchmark and recompute the spread with background.~~ Done 23 December, count stays at 80.
-3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. `nmm_pilot/terraform_m3/` submits ranges of tasks and checks foci count, task count and spending limit. It has only been validated and planned. It refuses to submit without a recorded approval. M3 still needs a script that downloads and verifies all tasks, like `check_m2.py`. Condition 0 alone gave exactly the same raw signal, spike time, clip and seeds as a run with all three conditions (focus 0, one five-second chunk, one clip, `nmm_pilot/compare_conditions.py`).
+2. ~~Score the 12-foci benchmark and recompute the spread with background.~~ Done 23 December. 80 is enough for an estimate, 240 for a likely verdict. The user decides.
+3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. `nmm_pilot/terraform_m3/` submits ranges of tasks and checks foci count, task count and spending limit. It has only been validated and planned. It refuses to submit without a recorded approval. `nmm_pilot/m3_fetch.py` downloads the results and checks every task against the committed plan without reading any model score. Condition 0 alone gave exactly the same raw signal, spike time, clip and seeds as a run with all three conditions (focus 0, one five-second chunk, one clip, `nmm_pilot/compare_conditions.py`).
 4. Commit foci, seeds, cases and the scoring version.
 5. User approves the launch and the spending limit.
 
@@ -133,6 +145,6 @@ Deleting saves little, since 96 GB costs about $1.90 a month. Downloading all of
 - **First task alone.** Stop if any check fails, it takes over 2.5 hours, or two or more of its four foci have no usable window.
 - Stop launching if projected total cost passes USD 10, or if more than 20% of finished foci have no usable window after 20 foci.
 - No automatic retries. A failed task is reported, then rerun once with the same seeds if the cause is infrastructure.
-- Per-task time limit three hours, so 20 tasks cannot exceed about USD 9.50 of VM time.
+- Per-task time limit 3.5 hours. With a USD 10 limit the last 14 tasks go in two rounds of seven, because one round of 14 could reach USD 11.84 in the worst case.
 - **No launches after 30 December.** Results downloaded and hash-checked by 1 January. Credits expire 3 January 2027.
 - No scoring until all foci are in and verified. No adding foci after seeing model differences.
