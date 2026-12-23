@@ -17,13 +17,13 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 
 **This is rough.** With 12 foci the true AP spread could be as high as .37, which would need 212 foci for ±.05. It also assumes roughly normal differences. The spread with background was measured afterwards, see the update below.
 
-## What result would count as "close to DeepSIF"? (proposed)
+## What result would count as "close to DeepSIF"?
 
-**These margins are proposals.** The user and team decide them before M3 is scored. They were written before the larger 12-foci benchmark was scored, but after seeing M2-R. The benchmark cannot confirm the claim because its foci were already examined.
+**Agreed on 23 December 2026**, after generation started and before any M3 scoring. Dasun confirmed that the team accepts them. They apply to single spikes on grown patches with 15 dB background. The margins were written before the larger 12-foci benchmark was scored, but after seeing M2-R. The benchmark cannot confirm the claim because its foci were already examined.
 
 **Rule for the margins:** a model may give up at most about a fifth of DeepSIF's lead over sLORETA. In M2-R (12 singles, grown patches, foreground only) that lead was .35 in average precision (AP) and 8.1 mm in symmetric distance.
 
-| Measure | Proposed margin | Passes when the 95% interval for ViTESI minus DeepSIF | Reason |
+| Measure | Margin | Passes when the 95% interval for ViTESI minus DeepSIF | Reason |
 |---|---:|---|---|
 | AP | .075 | stays above −.075 | 21% of the lead |
 | Symmetric distance | 1.5 mm | stays below +1.5 mm | 19% of the lead, and far below the 11 mm typical spacing of touching regions |
@@ -31,7 +31,7 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 - **Where:** M3 single spikes, grown patches, `bg15`, scored at the largest observed EEG peak (`eeg_peak` in the #44 protocol), mean over the four SNRs, one value per focus. Intervals are two-sided 95% t intervals over foci.
 - **Claim:** "close to DeepSIF" needs **both** measures to pass, so no correction for two tests is needed. One pass is reported as one pass, not as closeness.
 - **Order:** 6L minus DeepSIF first. 3L minus DeepSIF is the planned second test, and counts as a claim only if 6L passes.
-- **Precision and recall always appear together**, with the number of regions marked. M2-R had 6L at +12 points precision and −19 points recall, so either one alone would mislead. They have no margin, and a pass must be described as a similar overall ranking and distance, not the same behaviour.
+- **Precision and recall always appear together**, with the number of regions marked. M2-R had 6L at +12 points precision and −19 points recall, so either one alone would mislead. They have no margin. **Any claim that 6L is close must state the recall gap beside it**, because 6L was 17 points lower in the 12-foci benchmark. A pass must be described as a similar overall ranking and distance, not the same behaviour.
 - **Failed estimates:** if a model marks no regions, distance is undefined. Count these, and use the largest distance any model scored on that input set.
 - Pairs, patch size 10 and the other backgrounds are reported with intervals but carry no claim.
 
@@ -89,7 +89,7 @@ M2 rates are reused and the actual M1/M2 bill was never checked. Existing result
 
 ## Option with 240 foci
 
-Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified and the margins are settled. Foci cannot be added after seeing model differences, so the size has to be chosen now.
+Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified. Foci cannot be added after seeing model differences, so the size has to be chosen now.
 
 | | 80 foci | 240 foci |
 |---|---:|---:|
