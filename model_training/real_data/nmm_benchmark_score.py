@@ -24,7 +24,8 @@ from model_training.real_data.shared_protocol import Source, average_events, sco
 
 KEYS = ["sample_id", "condition", "background", "snr_db", "model", "labels"]
 SHUFFLE_SEED = 20261222  # Same permutation as M2 and M2-R.
-SHARDS = 8
+WORKERS, CHUNK = 4, 8  # Eight workers crashed on the 6 GB GPU laptop.
+_state = {}
 
 
 class Models:
@@ -51,11 +52,16 @@ class Models:
         return out
 
 
-def score_share(job):
-    args, keys = job
+def score_chunk(job):
+    """Score a few cases and save them, so a crash loses at most one chunk per worker."""
+    args, keys, path = job
+    if path.exists():
+        return path
     torch.set_float32_matmul_precision("highest")
-    b = Benchmark(args.deepsif_root, args.cache)
-    models = Models(args.reference_root, args.deepsif_root, b.gain)
+    if not _state:
+        b = Benchmark(args.deepsif_root, args.cache)
+        _state.update(b=b, models=Models(args.reference_root, args.deepsif_root, b.gain))
+    b, models = _state["b"], _state["models"]
     frozen = pd.read_csv(HERE / "eeg_inputs.csv").set_index(["sample_id", "condition", "background", "snr_db"]).eeg_sha256
     permutation = np.random.RandomState(SHUFFLE_SEED).permutation(994)
     records = []
@@ -74,7 +80,10 @@ def score_share(job):
                         for labels, target in sources.items():
                             for row in score_case(estimate, eeg, target, b.distances):
                                 records.append(dict(zip(KEYS, (sample_id, condition, background, snr, model, labels))) | row)
-    return records
+    partial = path.with_suffix(".tmp")
+    pd.DataFrame(records).to_pickle(partial)
+    partial.rename(path)
+    return path
 
 
 def check_against_m2r(args):
@@ -108,13 +117,22 @@ def main():
     if args.smoke:
         keys = [k for c in CONDITIONS for k in [x for x in keys if x[1] == c][:2]]
     started = time.monotonic()
-    with ProcessPoolExecutor(SHARDS, mp_context=multiprocessing.get_context("spawn")) as pool:
+    code = [Path(__file__), *(Path(__file__).with_name(n) for n in ("nmm_benchmark.py", "shared_protocol.py", "common_peak.py"))]
+    stamp = hash_bytes("".join(sha256(p) for p in [*code, HERE / "manifest.json", HERE / "eeg_inputs.csv"]).encode()).hexdigest()
+    # Chunks are only reused by the same code and inputs.
+    parts = args.out.with_name(f"{args.out.name}-parts-{stamp[:12]}")
+    parts.mkdir(parents=True, exist_ok=True)
+    jobs = [(args, keys[i::-(-len(keys) // CHUNK)], parts / f"{i:03d}.pkl") for i in range(-(-len(keys) // CHUNK))]
+    with ProcessPoolExecutor(WORKERS, mp_context=multiprocessing.get_context("spawn")) as pool:
         replay = pool.submit(check_against_m2r, args) if args.smoke else None
-        rows = [r for part in pool.map(score_share, [(args, keys[i::SHARDS]) for i in range(SHARDS)]) for r in part]
+        done = []
+        for path in pool.map(score_chunk, jobs):
+            done.append(path)
+            print(f"{len(done)}/{len(jobs)} chunks, {time.monotonic() - started:.0f} s", flush=True)
         if replay:
             print("Published M2-R single-spike scores reproduced:", replay.result(), "of 192")
-    frame = pd.DataFrame(rows)
-    cases = average_events(rows, KEYS)
+    frame = pd.concat([pd.read_pickle(p) for p in done], ignore_index=True)
+    cases = average_events(frame, KEYS)
     expected = len(keys) * len(BACKGROUND_DB) * len(SNR_DB) * 4 * 2
     if (cases.groupby("protocol").size() != expected).any() or cases.protocol.nunique() != 4:
         raise ValueError("Unexpected number of scored cases")
