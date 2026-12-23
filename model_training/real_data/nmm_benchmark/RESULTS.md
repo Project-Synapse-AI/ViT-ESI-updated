@@ -64,16 +64,16 @@ At 5 dB, ViTESI spreads out: 6L marks 33 regions instead of 23, which costs prec
 
 `eeg_peak` scores one frame against both patches. `event` scores each spike at its own known time. Each gap keeps its own row. `eeg_peaks` combines the maps at every clear EEG peak and has no AP. After these results were seen, it became the main rule for pairs 50 ms or more apart, and its rows were added then. [Pair rules](M3_DRAFT.md#pair-rules).
 
-| Gap | Rule | AP 6L / 3L / DeepSIF | Precision % | Recall % | Distance mm |
-|---|---|---:|---:|---:|---:|
-| 0 ms | `eeg_peak` | .431 / .504 / .387 | 40.3 / 41.1 / 40.4 | 61.3 / 69.1 / 36.1 | 9.5 / 8.7 / 16.0 |
-| | `event` | .431 / .505 / .387 | 40.3 / 41.6 / 40.5 | 61.2 / 68.4 / 36.3 | 9.4 / 8.8 / 16.0 |
-| 50 ms | `eeg_peak` | .460 / .480 / .444 | 60.0 / 54.7 / 55.8 | 38.9 / 44.5 / 43.1 | 18.7 / 17.2 / 18.3 |
-| | `event` | .699 / .717 / .766 | 60.0 / 58.1 / 54.5 | 71.8 / 77.3 / 86.6 | 4.8 / 4.5 / 3.9 |
-| | `eeg_peaks` | n/a | 58.4 / 52.6 / 52.6 | 61.8 / 68.1 / 73.6 | 9.3 / 8.1 / 9.1 |
-| 200 ms | `eeg_peak` | .427 / .424 / .463 | 68.7 / 66.1 / 58.7 | 33.3 / 35.6 / 45.2 | 20.2 / 20.0 / 19.0 |
-| | `event` | .754 / .747 / .802 | 68.4 / 64.0 / 57.1 | 70.1 / 76.5 / 87.1 | 3.2 / 3.4 / 3.3 |
-| | `eeg_peaks` | n/a | 65.5 / 59.8 / 54.1 | 69.1 / 75.3 / 85.4 | 3.7 / 4.1 / 4.3 |
+| Gap | Rule | AP 6L / 3L / DeepSIF | Precision % | Recall % | F1 % | Distance mm |
+|---|---|---:|---:|---:|---:|---:|
+| 0 ms | `eeg_peak` | .431 / .504 / .387 | 40.3 / 41.1 / 40.4 | 61.3 / 69.1 / 36.1 | 44.8 / 48.0 / 37.0 | 9.5 / 8.7 / 16.0 |
+|  | `event` | .431 / .505 / .387 | 40.3 / 41.6 / 40.5 | 61.2 / 68.4 / 36.3 | 44.8 / 47.7 / 37.1 | 9.4 / 8.8 / 16.0 |
+| 50 ms | `eeg_peak` | .460 / .480 / .444 | 60.0 / 54.7 / 55.8 | 38.9 / 44.5 / 43.1 | 43.7 / 46.0 / 48.0 | 18.7 / 17.2 / 18.3 |
+|  | `event` | .699 / .717 / .766 | 60.0 / 58.1 / 54.5 | 71.8 / 77.3 / 86.6 | 61.0 / 61.7 / 65.1 | 4.8 / 4.5 / 3.9 |
+|  | `eeg_peaks` | n/a | 58.4 / 52.6 / 52.6 | 61.8 / 68.1 / 73.6 | 56.4 / 57.0 / 58.8 | 9.3 / 8.1 / 9.1 |
+| 200 ms | `eeg_peak` | .427 / .424 / .463 | 68.7 / 66.1 / 58.7 | 33.3 / 35.6 / 45.2 | 43.1 / 43.9 / 50.5 | 20.2 / 20.0 / 19.0 |
+|  | `event` | .754 / .747 / .802 | 68.4 / 64.0 / 57.1 | 70.1 / 76.5 / 87.1 | 66.1 / 66.2 / 67.7 | 3.2 / 3.4 / 3.3 |
+|  | `eeg_peaks` | n/a | 65.5 / 59.8 / 54.1 | 69.1 / 75.3 / 85.4 | 65.8 / 65.0 / 64.8 | 3.7 / 4.1 / 4.3 |
 
 - **0 ms:** 6L minus DeepSIF is +25.2 points recall [4.3, 44.9] and −6.6 mm [−15.0, 0.7]. For 3L it is +33.0 points [14.8, 52.6] and −7.4 mm [−16.6, 1.3]. This repeats the M2-R lead on the same foci, so it is not independent confirmation. 6L marks 81 regions and DeepSIF 39.
 - **0 ms, native amplitudes:** the 6L recall gain disappears (+0.3 points [−18.9, 22.0]), so the advantage depends on equally strong sources.

@@ -47,7 +47,7 @@ Decided on 23 December 2026, **after the 12-foci results were seen** and before 
 
 - `eeg_peaks` combines several maps, so it has no average precision. Compare precision, recall, F1 and symmetric distance.
 - Show how many EEG peaks were found. In the 12-foci benchmark at 15 dB, 24% of 50 ms inputs gave only one peak, so a spike can be missed there because of the rule and not the model.
-- The docstring in `shared_protocol.py` at 81d58d2 still calls `event_0.5` the main staggered rule. The calculations are the same.
+- `shared_protocol.py` describes these rules since e802b40. Only its description changed, so scores made with 81d58d2 stay valid. [Correction on #44](https://github.com/Project-Synapse-AI/ViT-ESI-updated/issues/44#issuecomment-8001875004).
 
 **Chance of passing with 72 foci** (20,000 simulated studies using the M2-R means and spread)
 
