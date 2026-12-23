@@ -19,7 +19,7 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 
 ## What result would count as "close to DeepSIF"?
 
-**Agreed on 23 December 2026**, after generation started and before any M3 scoring. Dasun confirmed that the team accepts them. They apply to single spikes on grown patches with 15 dB background. The margins were written before the larger 12-foci benchmark was scored, but after seeing M2-R. The benchmark cannot confirm the claim because its foci were already examined.
+**Final. Agreed by the team and approved by Dasun on 23 December 2026**, after generation started and before any M3 scoring. They apply to single spikes on grown patches with 15 dB background. The margins were written before the larger 12-foci benchmark was scored, but after seeing M2-R. The benchmark cannot confirm the claim because its foci were already examined.
 
 **Rule for the margins:** a model may give up at most about a fifth of DeepSIF's lead over sLORETA. In M2-R (12 singles, grown patches, foreground only) that lead was .35 in average precision (AP) and 8.1 mm in symmetric distance.
 
@@ -103,7 +103,7 @@ M2 rates are reused and the actual M1/M2 bill was never checked. Existing result
 
 ## Option with 240 foci
 
-Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified. **Scoring is on hold** until the supervisor has confirmed the margins or the user decides to go ahead without that. Foci cannot be added after seeing model differences, so the size has to be chosen now.
+Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified. The margins, the [pair rules](#pair-rules) and the scorer (calculations 81d58d2, description e802b40) are final. Foci cannot be added after seeing model differences, so the size has to be chosen now.
 
 | | 80 foci | 240 foci |
 |---|---:|---:|
