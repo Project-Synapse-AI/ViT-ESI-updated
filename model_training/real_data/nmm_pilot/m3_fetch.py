@@ -46,6 +46,25 @@ def download(args):
         with urlopen(Request(url, headers={"Authorization": "Bearer " + token}), timeout=300) as response:
             return response.read()
 
+    def save(url, path, size):
+        """Write to disk in pieces and resume a partial file, so a stopped download costs little."""
+        partial = path.with_name(path.name + ".part")
+        done = partial.stat().st_size if partial.exists() else 0
+        if done >= size:
+            partial.unlink(missing_ok=True)
+            done = 0
+        headers = {"Authorization": "Bearer " + token} | ({"Range": f"bytes={done}-"} if done else {})
+        if size:
+            with urlopen(Request(url, headers=headers), timeout=60) as response:
+                require(response.status == (206 if done else 200), f"Unexpected reply {response.status} for {path.name}")
+                with partial.open("ab" if done else "wb") as stream:
+                    while piece := response.read(1 << 20):
+                        stream.write(piece)
+        else:
+            partial.write_bytes(b"")
+        require(partial.stat().st_size == size, f"Short download: {path.name}")
+        partial.replace(path)
+
     for run in args.runs:
         listing, page = {}, ""
         while True:
@@ -66,10 +85,7 @@ def download(args):
             if path.exists() and path.stat().st_size == size and leaf == "results.tar.gz":
                 continue  # the check compares its hash
             path.parent.mkdir(parents=True, exist_ok=True)
-            partial = path.with_name(path.name + ".part")
-            partial.write_bytes(get(f"{base}/{quote(run + '/' + name, safe='')}?alt=media"))
-            require(partial.stat().st_size == size, f"Short download: {name}")
-            partial.replace(path)
+            save(f"{base}/{quote(run + '/' + name, safe='')}?alt=media", path, size)
         print(run, len(listing), "objects,", sum(listing.values()), "bytes in the bucket")
 
 
