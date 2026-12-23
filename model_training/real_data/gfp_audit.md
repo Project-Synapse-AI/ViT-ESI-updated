@@ -39,6 +39,8 @@ The union is used because 426 of the 2,000 cases have overlapping patches, so re
 2. Raw output reproduces the archived peak-frame scores of 20 December for all four methods.
 3. The batched scaling equals `utils.utl.gfp_scaling`, and the fast time error equals `utl_eval.sample_metrics`, on the first cases of each shard.
 
+**Changed after a 96-case smoke test, before the full run.** Many SEREEGA pulses are centred on an odd millisecond, so the true peak is two equal samples. The first script broke that tie differently from the thesis evaluator, which moved six timing scores by one sample per source. It now uses the thesis rule. Measures and reading rules are unchanged. The checks above are enforced: at least 99% of A4 rows equal, archived scores within 0.001, no change in any single-frame score.
+
 ## How to read it, decided in advance
 
 Differences are paired per case, with 95% bootstrap intervals over 2,000 resamples of cases. Single and multiple sources are also shown apart.
