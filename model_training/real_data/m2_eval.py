@@ -130,8 +130,15 @@ def main():
     for option in ("reference-root", "deepsif-root", "out"):
         parser.add_argument(f"--{option}", required=True, type=Path)
     parser.add_argument("--m1-smoke", action="store_true", help="Evaluate one verified M1 single only")
+    parser.add_argument("--geometry", type=Path, help="Verified M2-R masks from m2r_geometry.py")
+    parser.add_argument("--baseline", type=Path, help="M2 manifest to lock clips and pairs")
+    parser.add_argument("--published-decay", action="store_true")
     parser.add_argument("archives", nargs="+", type=Path)
     args = parser.parse_args()
+    if bool(args.geometry) != bool(args.baseline) or (args.published_decay and not args.geometry):
+        parser.error("M2-R requires both --geometry and --baseline")
+    if args.geometry and args.m1_smoke:
+        parser.error("M2-R needs all M2 clips")
     if args.m1_smoke and (len(args.archives) != 1 or args.archives[0].parent.parent.name != "nmm-m1-20261222-a"):
         parser.error("--m1-smoke requires the verified nmm-m1-20261222-a archive")
     if args.out.exists():
@@ -172,17 +179,50 @@ def main():
             if not len(matches):
                 raise ValueError(f"No archived 10-region patch for focus {clip.center}")
             label_rows.append(int(matches[0]))
+        masks = labels[label_rows].copy()
+        patch_rule = "First archived test row per center supplies both 10-region patch and positive peak scale; paired amplitude ratios can favor one focus"
+        if args.geometry:
+            geometry = json.loads(args.geometry.read_bytes())
+            baseline = json.loads(args.baseline.read_bytes())
+            if (len(geometry["patches"]) != 12 or len(baseline["clips"]) != 12
+                    or input_hashes != baseline["inputs_sha256"]):
+                raise ValueError("M2 run inputs differ")
+            for i, (c, old, new) in enumerate(zip(clips, baseline["clips"], geometry["patches"])):
+                if (c.digest != old["digest"] or c.center != new["center"] or c.center != new["patch"][0]
+                        or label_rows[i] != old["archived_patch_row"]):
+                    raise ValueError("M2 source identity differs")
+                masks[i,0] = PAD_REGION
+                masks[i,0,:len(new["patch"])] = new["patch"]
+            patch_rule = "DeepSIF growth, frozen M2 focal scales, " + (
+                f"DeepSIF Gaussian half-distance {geometry['half_mm']} mm" if args.published_decay
+                else "M2 relative distance attenuation")
         dataset = prior.ForegroundSpikes(
             [dict(row=i, center=c.center, clip=c.member, path=paths[c.digest]) for i, c in enumerate(clips)],
-            {"selected_region": labels[label_rows], "scale_ratio": metadata["scale_ratio"][label_rows]}, gain, coords,
+            {"selected_region": masks, "scale_ratio": metadata["scale_ratio"][label_rows]}, gain, coords,
         )
         with threadpool_limits(1):
             singles = [dataset.load_source(i) for i in range(len(clips))]
+            if args.published_decay:
+                # The loader leaves the first region (the focus) at full scaled amplitude.
+                for i, (_, source, patch) in enumerate(singles):
+                    sigma = 0.8493 * geometry["half_mm"]
+                    weights = np.exp(-distances[patch[0],patch]**2 / (2*sigma**2)).astype(np.float32)
+                    if not np.isclose(weights[0], 1) or not np.isfinite(weights).all():
+                        raise ValueError("Invalid attenuation")
+                    trace = source[patch[0]].copy()
+                    source[patch] = weights[:,None] * trace[None,:]
+                    clean = (dataset.gain[:,patch] @ weights)[:,None] * trace[None,:]
+                    singles[i] = clean, source, patch
     patches = [patch for _, _, patch in singles]
-    if any(len(set(patch)) != 10 or PAD_REGION in patch for patch in patches):
+    if not args.geometry and any(len(set(patch)) != 10 or PAD_REGION in patch for patch in patches):
         raise ValueError("Expected 10 distinct regions per archived patch")
     cases = [(i,) for i in range(len(clips))]
-    if not args.m1_smoke:
+    if args.geometry:
+        cases = [tuple(c["clip_indices"]) for c in baseline["cases"]]
+        for ids in cases:
+            if len(ids) == 2 and np.intersect1d(patches[ids[0]], patches[ids[1]]).size:
+                raise ValueError("M2 pair overlaps under new masks")
+    elif not args.m1_smoke:
         cases += choose_pairs(patches, distances)
     checkpoints = {}
     for depth in (3, 6):
@@ -233,11 +273,15 @@ def main():
         n_defined_precision=("map_precision", "count"),
         n_defined_symmetric_le=("map_symmetric_le_mm", "count"),
     ).reset_index()
+    if args.geometry:
+        if [(c["sample_id"], c["noise_seed"]) for c in case_manifest] != [
+                (c["sample_id"], c["noise_seed"]) for c in baseline["cases"]]:
+            raise ValueError("M2 pairing or noise seed changed")
     args.out.mkdir(parents=True, exist_ok=False)
     frame.to_csv(args.out / "per_case.csv", index=False)
     summary.to_csv(args.out / "summary.csv", index=False)
     manifest = dict(
-        mode="M1 single smoke" if args.m1_smoke else "M2 fresh frozen evaluation",
+        mode="M2-R" if args.geometry else ("M1 single smoke" if args.m1_smoke else "M2 fresh frozen evaluation"),
         runner_sha256=sha256(Path(__file__)), archived_manifest_sha256=sha256(archived_manifest),
         runner_commit=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=Path(__file__).resolve().parent, text=True).strip(),
@@ -248,7 +292,8 @@ def main():
                     archived_positive_peak_scale=float(metadata["scale_ratio"][row, 0, 0]))
                for clip, row, patch in zip(clips, label_rows, patches)],
         cases=case_manifest, snr_db=prior.SNR_LEVELS, shuffled_seed=20261222,
-        patch_rule="First archived test row per center supplies both 10-region patch and positive peak scale; paired amplitude ratios can favor one focus",
+        patch_rule=patch_rule, geometry_sha256=sha256(args.geometry) if args.geometry else None,
+        baseline_sha256=sha256(args.baseline) if args.baseline else None,
         eligible_windows=len(available), n_scores=len(frame), unique_eeg_inputs=frame.eeg_sha256.nunique(),
     )
     (args.out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
