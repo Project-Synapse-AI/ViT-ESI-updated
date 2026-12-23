@@ -1,17 +1,22 @@
 """Frozen scoring protocol for simulated single, staggered and simultaneous sources (#44).
 
 `score_case` returns one row per protocol. Labels choose the time only in the event rows.
+Pair roles were corrected on 23 December 2026, after the 12-foci benchmark was seen and
+before any M3 scoring. The computation is unchanged since 81d58d2.
 
-event_0.5         Primary for staggered sources. Each source at its known spike time, against
-                  every patch at or above 50% of its own peak then.
-eeg_peak          Primary for simultaneous sources. One frame at the largest observed EEG
-                  spread, against the union of all patches.
-eeg_peaks         EEG-only companion. Union of the maps at every observed EEG peak at least
-                  half the largest, 50 ms apart.
+eeg_peak          Primary for single sources and for simultaneous pairs (0 ms apart only). One
+                  frame at the largest observed EEG spread, against the union of all patches.
+eeg_peaks         Primary for staggered pairs (50 ms or more apart). Union of the maps at every
+                  observed EEG peak at least half the largest, 50 ms apart. Uses EEG alone.
+event_0.5         Companion for staggered pairs, shown beside eeg_peaks. Each source at its known
+                  spike time, against every patch at or above 50% of its own peak then.
 deepsif_corrected Secondary. DeepSIF's whole-window rule with the magnitude normalised before
                   the Otsu comparison, and a missed source counted as zero recall.
 
-Every row carries the patch size, because the model ranking changes with it.
+Every gap keeps its own row, and every row carries the patch size, because the model ranking
+changes with it. Show precision, recall, their harmonic mean (map_f1) and the two-way distance
+(map_symmetric_le_mm) together. eeg_peaks rows have no map_f1 column: compute it for each case,
+before averaging, as 2 * map_recall * target_regions / (active_regions + target_regions).
 """
 from dataclasses import dataclass
 
