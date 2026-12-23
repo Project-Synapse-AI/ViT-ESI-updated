@@ -36,6 +36,17 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 - Pairs, patch size 10 and the other backgrounds are reported with intervals but carry no claim.
 - **Tables** show precision, recall, F1 (`map_f1`), symmetric distance and regions marked together.
 
+### Test cases
+
+Fixed on 24 December 2026 in `m3_inputs.py`, before any M3 scoring. They follow the [12-foci benchmark](README.md#cases): the same seven conditions, three backgrounds, four SNRs and up to six usable windows per focus. Three things differ or had to be settled:
+- **Seed** 20261227.
+- **One round of pairs**, so no two pairs share a focus and the intervals stay simple.
+- **Patches** for the new foci come from the same published DeepSIF growing step. The 48 mm falloff stays fixed, although that script redraws it on each run. Every focus has at least 10 valid patches.
+
+If all planned foci have a usable window, there are 120 pairs. A focus without one is reported and left out.
+
+`m3_summary.py` makes the tables and applies the margins. A rehearsal on the 12 development foci reproduced all 98,304 published benchmark scores exactly. Scoring all of M3 should take about two hours, and finished parts are kept if it is interrupted.
+
 ### Pair rules
 
 Decided on 23 December 2026, **after the 12-foci results were seen** and before any M3 scoring. This follows the 17 December protocol, which takes event time from the EEG.
