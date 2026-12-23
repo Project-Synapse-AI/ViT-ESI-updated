@@ -11,7 +11,8 @@ import pandas as pd
 
 from model_training.real_data.nmm_benchmark import HERE
 
-METRICS = ["auprc", "map_precision", "map_recall", "map_symmetric_le_mm"]
+METRICS = ["auprc", "map_precision", "map_recall", "map_f1", "map_symmetric_le_mm"]
+PROTOCOLS = ("eeg_peak", "eeg_peaks", "event_0.5")
 SHOWN = [*METRICS, "active_regions", "target_regions", "map_empty"]
 REFERENCE = "Original DeepSIF"
 DRAWS, SEED = 10000, 20261226
@@ -42,9 +43,14 @@ def main():
     foci_of = {s: [index[f] for f in c] for s, c in cases.items()}
     weights = np.random.default_rng(SEED).multinomial(len(foci), np.full(len(foci), 1 / len(foci)), DRAWS)
     frame = pd.read_csv(args.scores / "per_case.csv")
+    # The scorer leaves F1 out of eeg_peaks. Its one row per case holds the counts, so F1 is exact here.
+    # Average precision needs a single map, so it stays undefined for eeg_peaks.
+    union = frame.protocol == "eeg_peaks"
+    hits = frame.map_recall * frame.target_regions
+    frame.loc[union, "map_f1"] = (2 * hits / (frame.active_regions + frame.target_regions))[union]
     means, contrasts = [], []
     for key, cell in frame.groupby(["condition", "protocol", "background", "labels"]):
-        if key[1] not in ("eeg_peak", "event_0.5"):
+        if key[1] not in PROTOCOLS:
             continue
         tag = dict(zip(("condition", "protocol", "background", "labels"), key))
         value = cell_values(cell, foci_of)
@@ -55,6 +61,8 @@ def main():
         for model in ("ViTESI 6L", "ViTESI 3L"):
             for metric in METRICS:
                 wide = value[metric].unstack("model")
+                if wide.isna().all(axis=None):
+                    continue
                 d = wide[model] - wide[REFERENCE]
                 low, high = interval(d.to_numpy(), list(d.index), weights)
                 contrasts.append(tag | dict(model=model, metric=metric, n_units=len(d), mean=d.mean(), low=low, high=high,

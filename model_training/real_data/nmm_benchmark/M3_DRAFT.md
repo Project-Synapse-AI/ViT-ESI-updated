@@ -34,6 +34,20 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 - **Precision and recall always appear together**, with the number of regions marked. M2-R had 6L at +12 points precision and −19 points recall, so either one alone would mislead. They have no margin. **Any claim that 6L is close must state the recall gap beside it**, because 6L was 17 points lower in the 12-foci benchmark. A pass must be described as a similar overall ranking and distance, not the same behaviour.
 - **Failed estimates:** if a model marks no regions, distance is undefined. Count these, and use the largest distance any model scored on that input set.
 - Pairs, patch size 10 and the other backgrounds are reported with intervals but carry no claim.
+- **Tables** show precision, recall, F1 (`map_f1`), symmetric distance and regions marked together.
+
+### Pair rules
+
+Decided on 23 December 2026, **after the 12-foci results were seen** and before any M3 scoring. This follows the 17 December protocol, which takes event time from the EEG.
+
+| Pair | Main rule | Shown beside it |
+|---|---|---|
+| 0 ms (simultaneous) | `eeg_peak`: one frame at the largest EEG peak, against both patches | |
+| 50 ms or more (staggered) | `eeg_peaks`: maps at every clear EEG peak combined, against both patches. Uses the EEG only | `event_0.5`: each spike at its known time |
+
+- `eeg_peaks` combines several maps, so it has no average precision. Compare precision, recall, F1 and symmetric distance.
+- Show how many EEG peaks were found. In the 12-foci benchmark at 15 dB, 24% of 50 ms inputs gave only one peak, so a spike can be missed there because of the rule and not the model.
+- The docstring in `shared_protocol.py` at 81d58d2 still calls `event_0.5` the main staggered rule. The calculations are the same.
 
 **Chance of passing with 72 foci** (20,000 simulated studies using the M2-R means and spread)
 
@@ -89,7 +103,7 @@ M2 rates are reused and the actual M1/M2 bill was never checked. Existing result
 
 ## Option with 240 foci
 
-Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified. Foci cannot be added after seeing model differences, so the size has to be chosen now.
+Prepared because 80 foci would probably end undecided if 6L really is .043 worse on AP. **240 foci with a USD 30 limit was [approved on 23 December](https://github.com/Project-Synapse-AI/ViT-ESI-updated/pull/43#issuecomment-7997757199).** Settings: `nmm_pilot/m3_foci.json` (foci and seed), condition 0, 3.5 hours per task. Scoring will use `shared_protocol.py` from 81d58d2, after all foci are verified. **Scoring is on hold** until the supervisor has confirmed the margins or the user decides to go ahead without that. Foci cannot be added after seeing model differences, so the size has to be chosen now.
 
 | | 80 foci | 240 foci |
 |---|---:|---:|

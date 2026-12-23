@@ -58,6 +58,7 @@ The spike and the absolute sensor noise are identical across the three arms. Bot
 ## How results will be read
 
 - **Main contrast:** ViTESI 6L minus original DeepSIF, average precision, `bg15`, mean over the four SNRs, on `single_grown` and `pair_ref`. Everything else is secondary. Scoring time and all metric definitions come from #44.
+- **Pairs:** 0 ms pairs use `eeg_peak`. Pairs 50 ms or more apart use `eeg_peaks`, with `event_0.5` beside it. Changed on 23 December 2026, after these 12 foci were scored. [Details](M3_DRAFT.md#pair-rules).
 - **Unit:** the focus. Average SNRs, then windows, then foci. Resample foci for intervals. A pair belongs to two foci, so for pairs resample foci and weight each pair by the product of its two counts. Never resample windows.
 - Report patch size beside every table and the shuffled-label control beside precision.
 - No equivalence or superiority claim from 12 foci.
