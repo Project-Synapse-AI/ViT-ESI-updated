@@ -3,6 +3,10 @@
     python -m model_training.real_data.nmm_pilot.m3_fetch download --plan m3_foci.json --runs RUN_ID [RETRY_RUN_ID ...]
         --project PROJECT --bucket BUCKET --dest DIR
     python -m model_training.real_data.nmm_pilot.m3_fetch check --plan m3_foci.json --runs ... --dest DIR [--tasks 0-5]
+        [--minutes 8]
+
+With --minutes, `check` starts no new task after that time, keeps what passed in DEST/checked and exits 3. Run it again to
+continue. A saved pass is used only while the task's files, its bucket listing, the plan and this code are unchanged.
 
 Raw data stays in the bucket. Its file sizes are checked from the saved listing; its hashes were checked on the VM.
 """
@@ -12,6 +16,7 @@ import csv
 from hashlib import sha256 as hash_bytes
 import io
 import json
+import pickle
 from pathlib import Path
 import re
 import subprocess
@@ -172,7 +177,37 @@ def check_task(job):
         return task, run, [], None, f"{type(error).__name__}: {error}"
 
 
-def check(plan, runs, dest, tasks, workers=4):
+def task_key(job):
+    """Hash everything `check_task` reads."""
+    task, run, folder, plan, listing = job
+    files = [p for p in sorted(folder.rglob("*")) if p.is_file() and p.suffix != ".part"]
+    facts = [task, run, plan, {n: s for n, s in sorted(listing.items()) if n.startswith(folder.name + "/")},
+             [(p.relative_to(folder).as_posix(), digest(p)) for p in files],
+             [digest(p) for p in (Path(__file__), ROOT / "model_training/real_data/nmm_benchmark.py", ROOT / "anatomy/leadfield_75_20k.mat")]]
+    return hash_bytes(json.dumps(facts, sort_keys=True).encode()).hexdigest()
+
+
+def check_task_saved(job, deadline):
+    """`check_task`, keeping each pass. Failures are never kept. Returns None when the time is up."""
+    folder = job[2]
+    saved = folder.parents[1] / "checked" / f"{folder.parent.name}-{folder.name}.pkl"
+    if time.time() > deadline:
+        return None
+    key = task_key(job)
+    if saved.exists():
+        old_key, result = pickle.loads(saved.read_bytes())
+        if old_key == key:
+            return result
+    result = check_task(job)
+    if not result[-1]:
+        saved.parent.mkdir(exist_ok=True)
+        partial = saved.with_suffix(".tmp")
+        partial.write_bytes(pickle.dumps((key, result)))
+        partial.replace(saved)
+    return result
+
+
+def check(plan, runs, dest, tasks, workers=4, minutes=None):
     """Return (accepted, problems). `accepted` maps each good task to its yields and archive hash."""
     foci = [f for t in plan["tasks"] for f in t]
     require(len(foci) == len(set(foci)) == plan["count"] and not set(foci) & set(plan["excluded"]), "Invalid plan")
@@ -187,7 +222,13 @@ def check(plan, runs, dest, tasks, workers=4):
             elif task in tasks:
                 jobs.append((task, run, folder / name, plan, listing))
     with ProcessPoolExecutor(workers) as pool:
-        results = list(pool.map(check_task, jobs))
+        if minutes is None:
+            results = list(pool.map(check_task, jobs))
+        else:
+            results = list(pool.map(check_task_saved, jobs, [time.time() + 60 * minutes] * len(jobs)))
+    if None in results:
+        print(f"Time is up: {sum(r is not None for r in results)} of {len(jobs)} tasks done. Run the same command again")
+        raise SystemExit(3)
     failed, facts, owners = {}, {}, {}
     for task, run, yields, extra, error in results:
         if error:
@@ -221,6 +262,7 @@ def main():
     parser.add_argument("--project")
     parser.add_argument("--bucket")
     parser.add_argument("--tasks", help="Inclusive range such as 0-5. Default: every task in the plan")
+    parser.add_argument("--minutes", type=float, help="Start no new task after this long, and keep finished ones")
     args = parser.parse_args()
     if args.step == "download":
         if not args.project or not args.bucket:
@@ -230,7 +272,7 @@ def main():
     first, last = map(int, args.tasks.split("-")) if args.tasks else (0, len(plan["tasks"]) - 1)
     if not 0 <= first <= last < len(plan["tasks"]):
         parser.error("Task range is outside the plan")
-    accepted, problems = check(plan, args.runs, args.dest, set(range(first, last + 1)))
+    accepted, problems = check(plan, args.runs, args.dest, set(range(first, last + 1)), minutes=args.minutes)
     rows = [y for t in sorted(accepted) for y in accepted[t]["yields"]]
     empty = [y["focus"] for y in rows if not y["usable"]]
     if rows:

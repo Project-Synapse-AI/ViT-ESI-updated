@@ -43,13 +43,13 @@ class M3FetchTest(unittest.TestCase):
         shutil.copytree(M1, target)
         return target
 
-    def check(self, runs=("run",)):
+    def check(self, runs=("run",), minutes=None):
         for run in runs:
             path = self.dest / run / "listing.json"
             if not path.exists():
                 path.write_text(json.dumps(listing(path.parent)))
         with contextlib.redirect_stdout(io.StringIO()):
-            return m3_fetch.check(self.plan, runs, self.dest, set(range(len(self.plan["tasks"]))), workers=1)
+            return m3_fetch.check(self.plan, runs, self.dest, set(range(len(self.plan["tasks"]))), workers=1, minutes=minutes)
 
     def fails(self, text, **kwargs):
         _, problems = self.check(**kwargs)
@@ -167,6 +167,37 @@ class M3FetchTest(unittest.TestCase):
         m3_fetch.ProcessPoolExecutor = Fake
         self.addCleanup(setattr, m3_fetch, "ProcessPoolExecutor", original)
         self.fails("Same clip under foci 0 and 5")
+
+    def test_saved_pass_is_reused_until_a_file_changes(self):
+        full = self.check()
+        self.assertEqual(self.check(minutes=5), full)
+        saved = next((self.dest / "checked").glob("*.pkl"))
+        written = saved.stat().st_mtime_ns
+        self.assertEqual(self.check(minutes=5), full)
+        self.assertEqual(saved.stat().st_mtime_ns, written)
+        archive = self.task / "results.tar.gz"
+        data = bytearray(archive.read_bytes())
+        data[len(data) // 2] ^= 1
+        archive.write_bytes(data)
+        self.assertTrue(self.check(minutes=5)[1])
+
+    def test_saved_pass_is_dropped_when_the_listing_changes(self):
+        self.assertEqual(self.check(minutes=5)[1], [])
+        path = self.dest / "run/listing.json"
+        sizes = json.loads(path.read_text())
+        raw = next(n for n in sizes if n.endswith(".mat"))
+        path.write_text(json.dumps(sizes | {raw: sizes[raw] + 1}))
+        self.assertTrue(any("stored size" in p for p in self.check(minutes=5)[1]))
+
+    def test_failure_is_not_saved(self):
+        (self.task / "exit-code.txt").write_text("1")
+        self.assertTrue(self.check(minutes=5)[1])
+        self.assertFalse((self.dest / "checked").exists())
+
+    def test_time_is_up(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.check(minutes=-1)
+        self.assertEqual(stop.exception.code, 3)
 
 
 if __name__ == "__main__":
