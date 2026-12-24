@@ -36,6 +36,8 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 - Pairs, patch size 10 and the other backgrounds are reported with intervals but carry no claim.
 - **Tables** show precision, recall, F1 (`map_f1`), symmetric distance and regions marked together.
 
+**How each outcome will be read** was written before scoring: [M3_INTERPRETATION.md](M3_INTERPRETATION.md). `m3_report.py` builds the tables, figures and matching paragraph.
+
 ### Test cases
 
 Fixed on 24 December 2026 in `m3_inputs.py`, before any M3 scoring. They follow the [12-foci benchmark](README.md#cases): the same seven conditions, three backgrounds, four SNRs and up to six usable windows per focus. Three things differ or had to be settled:
