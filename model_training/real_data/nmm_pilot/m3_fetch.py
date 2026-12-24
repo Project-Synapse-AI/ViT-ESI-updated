@@ -7,7 +7,7 @@
 Raw data stays in the bucket. Its file sizes are checked from the saved listing; its hashes were checked on the VM.
 """
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import csv
 from hashlib import sha256 as hash_bytes
 import io
@@ -16,6 +16,9 @@ from pathlib import Path
 import re
 import subprocess
 import tarfile
+import time
+from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -36,6 +39,20 @@ def digest(path):
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def retry(action, attempts=5, wait=5):
+    """Repeat only when the connection drops. A reply such as 403 or 404 still stops the download."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return action()
+        except HTTPError:
+            raise
+        except (OSError, HTTPException) as error:
+            if attempt == attempts:
+                raise
+            print(f"Connection dropped ({type(error).__name__}), attempt {attempt} of {attempts}", flush=True)
+            time.sleep(wait * attempt)
 
 
 def download(args):
@@ -68,8 +85,8 @@ def download(args):
     for run in args.runs:
         listing, page = {}, ""
         while True:
-            reply = json.loads(get(f"{base}?fields=nextPageToken,items(name,size)&prefix={quote(run + '/', safe='')}"
-                                   + (f"&pageToken={quote(page, safe='')}" if page else "")))
+            reply = json.loads(retry(lambda: get(f"{base}?fields=nextPageToken,items(name,size)&prefix={quote(run + '/', safe='')}"
+                                   + (f"&pageToken={quote(page, safe='')}" if page else ""))))
             listing |= {o["name"][len(run) + 1:]: int(o["size"]) for o in reply.get("items", [])}
             page = reply.get("nextPageToken")
             if not page:
@@ -77,6 +94,7 @@ def download(args):
         folder = args.dest / run
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "listing.json").write_text(json.dumps(listing, indent=1), encoding="utf-8")
+        wanted = []
         for name, size in listing.items():
             leaf = name.split("/")[-1]
             if not name.startswith("task-") or not (leaf in SMALL or leaf in ("results.tar.gz", "complete.json")):
@@ -85,7 +103,11 @@ def download(args):
             if path.exists() and path.stat().st_size == size and leaf == "results.tar.gz":
                 continue  # the check compares its hash
             path.parent.mkdir(parents=True, exist_ok=True)
-            save(f"{base}/{quote(run + '/' + name, safe='')}?alt=media", path, size)
+            wanted.append((f"{base}/{quote(run + '/' + name, safe='')}?alt=media", path, size))
+        with ThreadPoolExecutor(4) as pool:
+            jobs = [pool.submit(retry, lambda item=item: save(*item)) for item in wanted]
+            for job in jobs:
+                job.result()
         print(run, len(listing), "objects,", sum(listing.values()), "bytes in the bucket")
 
 
