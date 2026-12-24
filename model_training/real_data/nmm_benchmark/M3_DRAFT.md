@@ -38,6 +38,23 @@ The spread between foci decides how many we need. From M2-R, the 6L minus DeepSI
 
 **How each outcome will be read** was written before scoring: [M3_INTERPRETATION.md](M3_INTERPRETATION.md). `m3_report.py` builds the tables, figures and matching paragraph.
 
+### Agreed secondary measures
+
+Added on 24 December 2026, before any M3 scoring. The evaluation protocol of 17 December lists them for simulated data. They carry **no margin and no claim**, and nothing above changes. That protocol lists symmetric distance as secondary; it stays one of our two tests here.
+
+All are scored at the largest EEG peak against the union of the true patches. Values average SNRs, then windows, then foci. Intervals are 95% bootstrap intervals over foci (10,000 draws).
+
+| Measure | Definition | Source |
+|---|---|---|
+| AUC and AUPRC | Ranking of all 994 regions | Committed scorer |
+| Peak distance | Straight line from the strongest region to the nearest true region, 0 if inside | Committed scorer |
+| Energy fraction | Sum of squared values inside the truth / total. Chance is the truth's share of the cortical surface; the share of regions is shown too | Fraction from the committed scorer, surface share new |
+| Wasserstein distance and skill | Exact cost of moving the scaled map onto a uniform truth, along the cortical region graph. Skill = 1 − cost / cost of a flat map | New |
+| Dispersion | √(Σ d²x² / Σ x²), where x is the map and d the straight line to the nearest true region | New |
+| Permutation null | The map's values scrambled over regions, truth in place, one fixed permutation | New for the distances, same as the scorer's shuffled labels for the rest |
+
+Region graph: the atlas neighbour list, link length = distance between region centres. The hemispheres are joined where two regions are each other's nearest region on the other side (39 links). [agreed_measures.py](../agreed_measures.py) has the details. `m3_measures.py` computes them from saved maps after the main report, so they cannot delay or change it.
+
 ### Test cases
 
 Fixed on 24 December 2026 in `m3_inputs.py`, before any M3 scoring. They follow the [12-foci benchmark](README.md#cases): the same seven conditions, three backgrounds, four SNRs and up to six usable windows per focus. Three things differ or had to be settled:

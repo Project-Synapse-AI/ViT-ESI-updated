@@ -4,6 +4,7 @@
         --cache ... --out NEW_DIR [--cases DIR] [--minutes N] [--smoke]
 
 Finished chunks are kept, so rerunning the same command after an interruption continues where it stopped.
+The map each model gives at the EEG peak is saved beside its chunk, so `m3_measures` can add measures without the models.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -20,6 +21,7 @@ from threadpoolctl import threadpool_limits
 import torch
 
 from model_training.real_data import run_interictal_pilot as prior
+from model_training.real_data.common_peak import observed_peak
 from model_training.real_data.ictal_evaluator import MANIFEST, sha256
 from model_training.real_data.nmm_benchmark import BACKGROUND_DB, CONDITIONS, HERE, ROOT, SNR_DB, Benchmark, m2r_singles
 from model_training.real_data.shared_protocol import Source, average_events, score_case
@@ -68,7 +70,7 @@ def score_chunk(job):
     b, models = _state["b"], _state["models"]
     frozen = pd.read_csv(args.cases / "eeg_inputs.csv").set_index(["sample_id", "condition", "background", "snr_db"]).eeg_sha256
     permutation = np.random.RandomState(SHUFFLE_SEED).permutation(994)
-    records = []
+    records, maps, owners = [], [], []
     with torch.inference_mode(), threadpool_limits(1):
         for sample_id, condition in keys:
             case = b.case(sample_id, condition)
@@ -80,10 +82,14 @@ def score_chunk(job):
                     eeg = b.eeg(case, background, snr)
                     if hash_bytes(eeg.tobytes()).hexdigest() != frozen[sample_id, condition, background, snr]:
                         raise ValueError("EEG differs from the committed hash")
+                    peak = observed_peak(eeg)
                     for model, estimate in models(eeg).items():
+                        maps.append(np.abs(estimate[:, peak]).astype(np.float32))
+                        owners.append((sample_id, condition, background, snr, model))
                         for labels, target in sources.items():
                             for row in score_case(estimate, eeg, target, b.distances):
                                 records.append(dict(zip(KEYS, (sample_id, condition, background, snr, model, labels))) | row)
+    np.savez(path.with_suffix(".maps.npz"), maps=np.stack(maps), owners=np.array(owners, dtype=str))  # before the chunk counts as done
     partial = path.with_suffix(".tmp")
     pd.DataFrame(records).to_pickle(partial)
     partial.rename(path)
@@ -163,7 +169,8 @@ def main():
         dirty=subprocess.check_output(["git", "status", "--porcelain", "-uno"], text=True).splitlines(),
         sha256={p.name: sha256(p) for p in (Path(__file__), here / "nmm_benchmark.py", here / "shared_protocol.py",
                                           here / "common_peak.py", args.cases / "manifest.json", args.cases / "eeg_inputs.csv")},
-        parts={p.name: sha256(p) for p in done},
+        parts_folder=parts.name, parts={p.name: sha256(p) for p in done},
+        maps={(m := p.with_suffix(".maps.npz")).name: sha256(m) for p in done},
         vitesi_sha256=prior.VITESI_HASHES, deepsif_sha256=prior.PUBLISHED_WEIGHTS_SHA256,
         torch=torch.__version__, device=torch.cuda.get_device_name(), smoke=args.smoke,
         eeg_inputs=len(keys) * 12, rows=n_rows), indent=2) + "\n", encoding="utf-8")

@@ -2,7 +2,8 @@
 
     python -m model_training.real_data.m3_report SCORES_DIR CASES_DIR OUT_DIR
 
-Run m3_summary first. Reads scores only, so it takes seconds. Anything other than the 240 planned foci is labelled REHEARSAL.
+Run m3_summary first. Reads scores only, so it takes seconds. If m3_measures has run, its secondary measures are added.
+Anything other than the 240 planned foci is labelled REHEARSAL.
 """
 import argparse
 import json
@@ -94,6 +95,48 @@ def table(head, rows):
 
 def pick(frame, **where):
     return frame[(frame[list(where)] == pd.Series(where)).all(axis=1)]
+
+
+SECONDARY = [("auc", "AUC", 3, 1), ("auprc", "AUPRC", 3, 1), ("energy_fraction", "Energy inside the truth, %", 1, 100),
+             ("wasserstein_mm", "Wasserstein, mm", 1, 1), ("wasserstein_skill", "Wasserstein skill", 3, 1),
+             ("peak_distance_mm", "Peak distance, mm", 2, 1), ("dispersion_mm", "Dispersion, mm", 1, 1)]
+
+
+def secondary(path):
+    """The measures agreed on 17 December, as tables. No margin and no claim."""
+    intro = ("## Agreed secondary measures\n\nThese follow the evaluation protocol of 17 December 2026. They carry **no margin and no claim**. "
+             "That protocol lists symmetric distance as a secondary result; here it is one of our two tests, because the margins fixed on "
+             "23 December use it. Definitions are in `agreed_measures.py`.\n")
+    if not path.exists():
+        return [intro, "Not computed yet. They come from the saved maps and do not change anything above.\n"]
+    data = pd.read_csv(path)
+
+    def cell(r, digits, scale, sign=""):
+        f = lambda v: f"{scale * v:{sign}.{digits}f}".replace("-", "−")
+        return f"{f(r['mean'])} [{f(r['low'])}, {f(r['high'])}]"
+
+    def block(condition, wanted):
+        d = data[(data.condition == condition) & (data.background == "bg15")].set_index(["kind", "measure", "model"])
+        get = lambda kind, m, model, digits, scale, sign="": cell(d.loc[(kind, m, model)], digits, scale, sign)
+        values = table(["Measure", *(NAMES.get(m, m) for m in MODELS)], [[label, *(get("mean", k, m, n, s) for m in MODELS)] for k, label, n, s in wanted])
+        null = table(["Scrambled map (chance)", *(NAMES.get(m, m) for m in MODELS)],
+                     [[label, *(get("scrambled", k, m, n, s) for m in MODELS)] for k, label, n, s in wanted])
+        gap = table(["ViTESI minus DeepSIF", *VITESI], [[label, *(get("minus DeepSIF", k, m, n, s, "+") for m in VITESI)] for k, label, n, s in wanted])
+        share = {k: d.xs(("mean", k), level=("kind", "measure"))["mean"].iloc[0] for k in ("energy_chance_surface", "energy_chance_regions")}
+        return values, null, gap, share
+    values, null, gap, share = block("single_grown", SECONDARY)
+    parts = [intro, "Single spikes, grown patches, 15 dB background, at the largest EEG peak. Brackets are 95% bootstrap intervals over foci.\n", values, "", gap, "", null,
+             f"\nChance for energy: the truth covers {100 * share['energy_chance_surface']:.1f}% of the cortical surface and "
+             f"{100 * share['energy_chance_regions']:.1f}% of the regions. Wasserstein skill is 1 for a perfect map and 0 for a flat one. "
+             "It depends a little on how neighbouring regions are defined (up to .05 on test maps), so differences of a few hundredths should "
+             "not be read as real. Wasserstein in mm should not be compared with other reports unless they cross between hemispheres the same way.\n",
+             "Two spikes at 0 ms, against both patches. Staggered pairs are left out here, because one frame cannot show both spikes.\n"]
+    chosen = [s for s in SECONDARY if s[0] in ("auc", "energy_fraction", "wasserstein_skill", "peak_distance_mm", "dispersion_mm")]
+    for condition, label, protocol in PAIRS:
+        if protocol == "eeg_peak":
+            values, _, gap, _ = block(condition, chosen)
+            parts += [f"**{label}**\n", values, "", gap, ""]
+    return parts
 
 
 def by_snr(frame, foci_of):
@@ -262,6 +305,7 @@ def main():
                     [[label, f"{(g.n_maps == 1).sum()} of {len(g)} ({100 * (g.n_maps == 1).mean():.0f}%)"]
                      for c, label in (("pair_50ms", "50 ms"), ("pair_200ms", "200 ms")) for g in [found[found.condition == c]]]),
               "\nWhere only one peak is found, a spike can be missed because of the timing rule and not the model.\n\n![Pairs](pairs.png)\n",
+              *secondary(args.scores / "measures_main_summary.csv"),
               "## Limits\n\n" + text.split("## Limits that apply to every outcome\n\n")[1]]
     (args.out / "M3_RESULTS.md").write_text("\n".join(parts), encoding="utf-8")
     snr.round(5).to_csv(args.out / "by_snr.csv", index=False)
