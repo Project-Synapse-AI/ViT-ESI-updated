@@ -129,7 +129,8 @@ def secondary(path):
              f"\nChance for energy: the truth covers {100 * share['energy_chance_surface']:.1f}% of the cortical surface and "
              f"{100 * share['energy_chance_regions']:.1f}% of the regions. Wasserstein skill is 1 for a perfect map and 0 for a flat one. "
              "It depends a little on how neighbouring regions are defined (up to .05 on test maps), so differences of a few hundredths should "
-             "not be read as real. Wasserstein in mm should not be compared with other reports unless they cross between hemispheres the same way.\n",
+             "not be read as real. The atlas does not connect the hemispheres, so we link regions that are each other's nearest on the other side "
+             "(39 links). Do not compare our Wasserstein distance or skill with other reports unless they cross between hemispheres the same way.\n",
              "Two spikes at 0 ms, against both patches. Staggered pairs are left out here, because one frame cannot show both spikes.\n"]
     chosen = [s for s in SECONDARY if s[0] in ("auc", "energy_fraction", "wasserstein_skill", "peak_distance_mm", "dispersion_mm")]
     for condition, label, protocol in PAIRS:
