@@ -56,6 +56,26 @@ class Models:
         return out
 
 
+def checked_inputs(b, frozen, sample_id, condition):
+    """Rebuild one case's EEG inputs and require the committed hashes.
+
+    Call this outside `threadpool_limits(1)`. The cases were frozen with the default BLAS threads, and one thread rounds
+    the background differently (one value of one M3 input, by 9e-10).
+    """
+    case, inputs = b.case(sample_id, condition), []
+    for background in BACKGROUND_DB:
+        for snr in SNR_DB:
+            eeg = b.eeg(case, background, snr)
+            if hash_bytes(eeg.tobytes()).hexdigest() != frozen[sample_id, condition, background, snr]:
+                raise ValueError(f"EEG differs from the committed hash: {sample_id}, {condition}, {background}, {snr} dB")
+            inputs.append((background, snr, eeg))
+    return case, inputs
+
+
+def frozen_hashes(cases):
+    return pd.read_csv(cases / "eeg_inputs.csv").set_index(["sample_id", "condition", "background", "snr_db"]).eeg_sha256
+
+
 def score_chunk(job):
     """Score a few cases and save them, so a crash loses at most one chunk per worker."""
     args, keys, path = job
@@ -68,27 +88,23 @@ def score_chunk(job):
         b = Benchmark(args.deepsif_root, args.cache, args.cases / "manifest.json")
         _state.update(b=b, models=Models(args.reference_root, args.deepsif_root, b.gain))
     b, models = _state["b"], _state["models"]
-    frozen = pd.read_csv(args.cases / "eeg_inputs.csv").set_index(["sample_id", "condition", "background", "snr_db"]).eeg_sha256
+    frozen = frozen_hashes(args.cases)
     permutation = np.random.RandomState(SHUFFLE_SEED).permutation(994)
     records, maps, owners = [], [], []
-    with torch.inference_mode(), threadpool_limits(1):
-        for sample_id, condition in keys:
-            case = b.case(sample_id, condition)
-            sources = {
-                "actual": [Source(s["rank"], s["patch"], s["trace"], s["peak"]) for s in case["sources"]],
-                "shuffled": [Source(s["rank"], permutation[s["patch"]], s["trace"], s["peak"]) for s in case["sources"]]}
-            for background in BACKGROUND_DB:
-                for snr in SNR_DB:
-                    eeg = b.eeg(case, background, snr)
-                    if hash_bytes(eeg.tobytes()).hexdigest() != frozen[sample_id, condition, background, snr]:
-                        raise ValueError("EEG differs from the committed hash")
-                    peak = observed_peak(eeg)
-                    for model, estimate in models(eeg).items():
-                        maps.append(np.abs(estimate[:, peak]).astype(np.float32))
-                        owners.append((sample_id, condition, background, snr, model))
-                        for labels, target in sources.items():
-                            for row in score_case(estimate, eeg, target, b.distances):
-                                records.append(dict(zip(KEYS, (sample_id, condition, background, snr, model, labels))) | row)
+    for sample_id, condition in keys:
+        case, inputs = checked_inputs(b, frozen, sample_id, condition)
+        sources = {
+            "actual": [Source(s["rank"], s["patch"], s["trace"], s["peak"]) for s in case["sources"]],
+            "shuffled": [Source(s["rank"], permutation[s["patch"]], s["trace"], s["peak"]) for s in case["sources"]]}
+        with torch.inference_mode(), threadpool_limits(1):
+            for background, snr, eeg in inputs:
+                peak = observed_peak(eeg)
+                for model, estimate in models(eeg).items():
+                    maps.append(np.abs(estimate[:, peak]).astype(np.float32))
+                    owners.append((sample_id, condition, background, snr, model))
+                    for labels, target in sources.items():
+                        for row in score_case(estimate, eeg, target, b.distances):
+                            records.append(dict(zip(KEYS, (sample_id, condition, background, snr, model, labels))) | row)
     np.savez(path.with_suffix(".maps.npz"), maps=np.stack(maps), owners=np.array(owners, dtype=str))  # before the chunk counts as done
     partial = path.with_suffix(".tmp")
     pd.DataFrame(records).to_pickle(partial)
