@@ -181,7 +181,7 @@ Deleting saves little, since 96 GB costs about $1.90 a month. Downloading all of
 1. **Cloud account, checked read-only on 23 December after login.** Billing is enabled, no jobs, VMs, disks or addresses remain, and the bucket holds 15.9 GB. Limits are 12 CPUs overall, 8 E2 CPUs and 250 GB of SSD, which fit three VMs. The remaining credit is not visible from the command line, so the user should check it in the console.
 2. ~~Score the 12-foci benchmark and recompute the spread with background.~~ Done 23 December. 80 is enough for an estimate, 240 for a likely verdict. The user decides.
 3. The generator and job builder now accept a list of foci, a seed and conditions (`--conditions 0`). `nmm_pilot/m3_foci.py` previews the foci and keeps earlier ones if the count grows. `nmm_pilot/terraform_m3/` submits ranges of tasks and checks foci count, task count and spending limit. It has only been validated and planned. It refuses to submit without a recorded approval. `nmm_pilot/m3_fetch.py` downloads the results and checks every task against the committed plan without reading any model score. Condition 0 alone gave exactly the same raw signal, spike time, clip and seeds as a run with all three conditions (focus 0, one five-second chunk, one clip, `nmm_pilot/compare_conditions.py`).
-4. Commit foci, seeds, cases and the scoring version.
+4. Commit foci, seeds, cases and the scoring version. Done on 25 December 2026, before any M3 scoring: [`m3_cases/`](m3_cases) holds 1,374 single-spike and paired cases from 232 foci, and the hash of each of the 37,152 EEG inputs. Eight foci have no usable window and are left out: 277, 417, 839, 908, 909, 920, 923 and 936.
 5. User approves the launch and the spending limit.
 
 ## Stop conditions
