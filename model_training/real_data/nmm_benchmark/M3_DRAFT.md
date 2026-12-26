@@ -1,5 +1,7 @@
 # M3 draft · held-out NMM test · for review, not approved to run
 
+> **Scored on 27 December 2026.** ViTESI 6L is not shown to be close to DeepSIF: one of two margins met. See the [results](M3_RESULTS.md). The plan below is kept as it was.
+
 **Two sizes are on the table.** 80 new foci (about USD 6.50) measure the difference well. [240 foci](#option-with-240-foci) (about USD 19) are needed for a likely verdict on closeness if 6L is slightly worse, as the benchmark suggests. Both use one simulation run per focus and condition 0 only.
 
 ## Why 80 foci
