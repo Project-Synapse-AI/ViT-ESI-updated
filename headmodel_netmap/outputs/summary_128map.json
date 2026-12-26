@@ -1,0 +1,47 @@
+{
+  "net": "GSN-HydroCel-128",
+  "candidates": "GSN-HydroCel-256",
+  "n_electrodes": 128,
+  "leadfield_shape": [
+    128,
+    994
+  ],
+  "distance_mm": {
+    "mean": 7.94,
+    "median": 7.94,
+    "max": 19.62
+  },
+  "region_topography_corr_vs_real_net": {
+    "median": 0.9934,
+    "min": 0.9814
+  },
+  "rank": 127,
+  "n_in_ccepcoreg_185": 103,
+  "not_in_ccepcoreg_185": [
+    "E253",
+    "E254",
+    "E250",
+    "E73",
+    "E92",
+    "E103",
+    "E112",
+    "E122",
+    "E145",
+    "E135",
+    "E146",
+    "E157",
+    "E165",
+    "E167",
+    "E188",
+    "E200",
+    "E209",
+    "E218",
+    "E232",
+    "E227",
+    "E225",
+    "E226",
+    "E238",
+    "E241",
+    "E252"
+  ]
+}
