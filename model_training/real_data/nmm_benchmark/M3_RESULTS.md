@@ -48,6 +48,23 @@ From the 17 December protocol. They carry **no margin and no claim**, and do not
 
 3L, sLORETA and pairs at 0 ms are in the [full report](m3_results/report.md#agreed-secondary-measures). Computed from the maps saved during scoring, without running a model again.
 
+## With weaker or stronger background
+
+Descriptive only. The claim test covers 15 dB background, and no correction is made for the number of comparisons. The first three rows use 95% t intervals over the 232 foci and the rest use bootstrap intervals.
+
+| ViTESI 6L minus DeepSIF | No background | 15 dB (main test) | 5 dB (strongest) |
+|---|---:|---:|---:|
+| Average precision | −0.086 [−0.106, −0.066] | −0.090 [−0.111, −0.070] | −0.119 [−0.141, −0.097] |
+| Recall, points | −19.6 [−21.7, −17.5] | −17.7 [−19.8, −15.6] | −16.1 [−18.2, −13.9] |
+| Distance, mm | +0.79 [+0.56, +1.03] | +0.86 [+0.63, +1.10] | +1.46 [+1.18, +1.74] |
+| AUC | −0.017 [−0.021, −0.015] | −0.019 [−0.023, −0.016] | −0.026 [−0.031, −0.022] |
+| Wasserstein distance, mm | +5.5 [+4.3, +6.8] | +6.7 [+5.5, +8.0] | +12.4 [+11.1, +13.7] |
+| Energy inside the truth, points | +2.4 [+0.6, +4.2] | +0.5 [−1.4, +2.2] | −5.8 [−7.8, −3.9] |
+| Peak distance, mm | +0.09 [−0.22, +0.40] | +0.10 [−0.21, +0.42] | +0.70 [+0.29, +1.14] |
+| Dispersion, mm | −0.3 [−0.7, +0.2] | +0.4 [−0.1, +0.8] | +3.6 [+3.0, +4.2] |
+
+DeepSIF's lead is largest with the strongest background on every measure except recall, where the gap is a little smaller. There, energy inside the truth, peak distance and dispersion also favour DeepSIF. Without background, 6L puts slightly more energy inside the truth. Every cell is in [`measures_all_summary.csv`](m3_results/measures_all_summary.csv) and [`contrasts.csv`](m3_results/contrasts.csv).
+
 ## What each model was trained on
 
 This limits what the comparison shows. It does not change the result above.
