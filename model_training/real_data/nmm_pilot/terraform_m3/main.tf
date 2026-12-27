@@ -2,7 +2,7 @@ terraform {
   required_version = ">= 1.5"
 }
 
-# One apply submits one contiguous range of M3 tasks (four foci each) as a Batch job.
+# One apply submits one contiguous range of M3 or training tasks (four foci each) as a Batch job.
 # Nothing is submitted without `approval`. Existing objects and the bucket are never managed here.
 variable "bundle" {
   type        = string
@@ -44,11 +44,11 @@ variable "vms" {
 }
 variable "spending_limit_usd" {
   type        = number
-  description = "Approved limit for all of M3"
+  description = "Approved limit for the whole run (M3 or training)"
 }
 variable "committed_usd" {
   type        = number
-  description = "M3 VM cost so far, plus the worst case of any range still running"
+  description = "VM cost of this run so far, plus the worst case of any range still running"
 }
 variable "reserve_usd" {
   type        = number
@@ -75,7 +75,7 @@ locals {
     allocationPolicy = merge(local.job.allocationPolicy, {
       instances = [{ policy = merge(local.job.allocationPolicy.instances[0].policy, { machineType = var.machine }) }]
     })
-    labels = merge(local.job.labels, { scope = "m3" })
+    labels = merge(local.job.labels, { scope = split("-", local.preview.run_id)[1] })
     taskGroups = [{
       taskCount        = local.tasks
       parallelism      = var.vms
@@ -93,8 +93,8 @@ resource "terraform_data" "range" {
   input            = { id = local.id, machine = var.machine, vms = var.vms, tasks = local.tasks, spec_sha256 = sha256(jsonencode(local.spec)) }
   lifecycle {
     precondition {
-      condition     = can(regex("^nmm-m3-[a-z0-9-]{1,40}$", local.preview.run_id)) && filesha256("${var.bundle}/inputs.zip") == local.preview.archive_sha256 && sha256(local.group.taskSpec.runnables[0].script.text) == local.preview.script_sha256
-      error_message = "Bundle is not a verified M3 bundle."
+      condition     = can(regex("^nmm-(m3|train)-[a-z0-9-]{1,40}$", local.preview.run_id)) && filesha256("${var.bundle}/inputs.zip") == local.preview.archive_sha256 && sha256(local.group.taskSpec.runnables[0].script.text) == local.preview.script_sha256
+      error_message = "Bundle is not a verified M3 or training bundle."
     }
     precondition {
       condition     = var.foci_count == local.preview.pilot_regions && var.task_count == local.preview.tasks && jsonencode(local.preview.conditions) == "[0]"
@@ -123,7 +123,7 @@ resource "terraform_data" "range" {
     command     = <<-PS
       $ErrorActionPreference='Stop'
       if ($env:APPROVAL -notmatch '^https://github\.com/') { throw 'Not approved. Set approval to the link of the recorded user approval.' }
-      if ((Get-Date) -ge [datetime]'2026-12-31') { throw 'No M3 launches after 30 December.' }
+      if ((Get-Date) -ge [datetime]'2026-12-31') { throw 'No launches after 30 December.' }
       $file=Join-Path $env:BUNDLE ($env:ID + '.json')
       [IO.File]::WriteAllText($file,$env:SPEC,(New-Object Text.UTF8Encoding($false)))
       if ($env:UPLOAD -eq 'yes') {

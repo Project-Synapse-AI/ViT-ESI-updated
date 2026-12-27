@@ -1,6 +1,6 @@
 # Neural mass model training data · PROPOSED, NOT APPROVED
 
-Written on 27 December 2026. Nothing here has been started. It needs Dasun's approval of the size and the spending cap, and the training needs its own approval.
+Written on 27 December 2026. No cloud job has been submitted. The foci are drawn and the job is prepared locally. It needs Dasun's approval of the size and the spending cap, and the training needs its own approval.
 
 **Question it would answer:** does ViTESI get closer to DeepSIF when it is trained on the same kind of simulation? M3 could not tell, because ViTESI was trained on SEREEGA and DeepSIF on neural mass model data.
 
@@ -8,7 +8,7 @@ Written on 27 December 2026. Nothing here has been started. It needs Dasun's app
 
 1. **No used focus.** The 240 M3 foci and the 12 development foci are never trained on, and neither is any signal from their runs. 742 of 994 foci remain.
 2. **Reserve a new test first (M4).** Drawn with a fixed seed from the 392 unused foci within 10 mm of an M3 focus. It is committed before generation and never trained on.
-3. **Distance rule for training and validation:** more than 10 mm from every M3 focus and every M4 focus. 350 foci pass for M3 alone. About 300 remain with 80 M4 foci and about 280 with 120, depending on the draw.
+3. **Distance rule for training and validation:** more than 10 mm from every M3 focus and every M4 focus. 350 foci pass for M3 alone. After drawing 120 M4 foci, **274 pass**. The full version was meant to have 280, so it shrinks to 272 (whole tasks of four). The rule and the draw were not changed.
 4. Training, validation and M4 share no focus, run or seed. Split by focus, never by clip.
 
 **What this rule cannot do.** It does not make the test areas new to the model. M3 patches together cover all 994 regions, so no training focus avoids them. With 19-region stand-in patches, 94% of the foci that pass the 10 mm rule still overlap some M3 patch by more than half (Dice above .5), and 92% do at 15 mm. The test therefore shows results on **new simulations and new foci, not on unseen brain areas**. The same is true of the current models, whose training covers the whole cortex.
@@ -19,21 +19,35 @@ Based on M3 averages: 22.4 clips and 9.25 usable windows per focus, USD 0.057 of
 
 | | Smallest useful | Full |
 |---|---:|---:|
-| Training + validation foci | 100 + 20 | 250 + 30 |
+| Training + validation foci | 100 + 20 | 242 + 30 |
 | New test foci (M4) | 80 | 120 |
-| Total foci | 200 | 400 |
-| Usable windows for training + validation | about 1,100 | about 2,600 |
+| Total foci | 200 | 392 |
+| Usable windows for training + validation | about 1,100 | about 2,500 |
 | Usable windows for M4 | about 740 | about 1,100 |
-| Machine cost | about USD 11 | about USD 23 |
+| Machine cost | about USD 11 | about USD 22 |
 | **Hard cap**, with storage and download | **USD 20** | **USD 35** |
-| Generation time | 22–26 h | 44–52 h |
-| **Latest start** to finish by 31 December | 30 December, 12:00 | 29 December, 12:00 |
+| Generation time | about 24 h | about 50 h |
+| **Latest start** to finish by 31 December | 30 December, 10:00 | 29 December, 03:00 |
 
-- The latest start includes about 6 to 8 hours for checks between rounds and the download, and leaves 1 January free.
+- Times include about an hour between rounds for checks and downloads, and leave 1 January free. The job template refuses launches after 30 December, so the last round must be submitted by then.
 - The cap holds only if tasks are sent in rounds and each round's worst case fits, as in M3. If every task ran to its 3.5 h limit, either size would pass its cap.
 - Each round needs a working Google login, which expired several times during M3.
 - **80 test foci give an estimate, not a verdict.** M3 scored 232 foci and still left the average precision margin undecided.
 - "Usable" follows the strict benchmark rule: one isolated spike, well inside the window. Training could accept more, but that would be a new rule to agree on.
+
+## Rounds, if approved
+
+The foci are drawn in [`train_foci.json`](../nmm_pilot/train_foci.json) by `train_foci.py`, with a fixed seed and M4 first. Tasks 0 to 49 are the smallest version. Every task belongs to one of the three splits, spread evenly, so stopping early leaves some of each.
+
+| Round | Tasks | Foci done | Expected hours | Expected cost so far | Highest possible total, with USD 5 for storage and download |
+|---|---|---:|---:|---:|---:|
+| 1 | 0–25 | 104 | 12 | USD 6 | USD 21 |
+| 2 | 26–49 | 200 | 11 | USD 11 | USD 26 |
+| 3 | 50–73 | 296 | 11 | USD 17 | USD 32 |
+| 4 | 74–89 | 360 | 7 | USD 20 | USD 32 |
+| 5 | 90–97 | 392 | 4 | USD 22 | USD 32 |
+
+The last column assumes every task in that round hits its 3.5 h limit and earlier rounds cost what M3 tasks did (USD 0.24 per task, rounded up). Before each round, the real cost so far replaces that estimate, and a round that no longer fits is made smaller.
 
 **Recommendation:** the smallest version, and only if someone will work on the training in January. It is enough to see whether the training data matters. If nobody has time for that, let the credits go.
 
