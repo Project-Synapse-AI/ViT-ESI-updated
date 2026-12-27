@@ -1,0 +1,701 @@
+condition,background,measure,model,kind,n,mean,low,high
+pair_10,bg15,auc,Original DeepSIF,mean,116,0.88979,0.87244,0.9067
+pair_10,bg15,auc,Original DeepSIF,scrambled,116,0.50508,0.4919,0.51855
+pair_10,bg15,auc,Original DeepSIF,minus scrambled,116,0.38471,0.36257,0.40576
+pair_10,bg15,auc,ViTESI 3L,mean,116,0.91398,0.89616,0.93079
+pair_10,bg15,auc,ViTESI 3L,scrambled,116,0.50438,0.49321,0.51568
+pair_10,bg15,auc,ViTESI 3L,minus scrambled,116,0.4096,0.38835,0.4302
+pair_10,bg15,auc,ViTESI 3L,minus DeepSIF,116,0.02419,0.0052,0.04257
+pair_10,bg15,auc,ViTESI 6L,mean,116,0.89008,0.8692,0.91026
+pair_10,bg15,auc,ViTESI 6L,scrambled,116,0.50741,0.49653,0.51843
+pair_10,bg15,auc,ViTESI 6L,minus scrambled,116,0.38267,0.36124,0.40273
+pair_10,bg15,auc,ViTESI 6L,minus DeepSIF,116,0.00029,-0.02079,0.02049
+pair_10,bg15,auc,sLORETA,mean,116,0.88654,0.87613,0.89702
+pair_10,bg15,auc,sLORETA,scrambled,116,0.51664,0.5036,0.52983
+pair_10,bg15,auc,sLORETA,minus scrambled,116,0.36991,0.35377,0.38548
+pair_10,bg15,auprc,Original DeepSIF,mean,116,0.28793,0.25684,0.31913
+pair_10,bg15,auprc,Original DeepSIF,scrambled,116,0.02731,0.02534,0.02954
+pair_10,bg15,auprc,Original DeepSIF,minus scrambled,116,0.26062,0.22946,0.29198
+pair_10,bg15,auprc,ViTESI 3L,mean,116,0.37225,0.3357,0.40853
+pair_10,bg15,auprc,ViTESI 3L,scrambled,116,0.02576,0.0244,0.02724
+pair_10,bg15,auprc,ViTESI 3L,minus scrambled,116,0.34648,0.31011,0.38283
+pair_10,bg15,auprc,ViTESI 3L,minus DeepSIF,116,0.08431,0.04669,0.12156
+pair_10,bg15,auprc,ViTESI 6L,mean,116,0.3256,0.28927,0.36171
+pair_10,bg15,auprc,ViTESI 6L,scrambled,116,0.02539,0.02414,0.02672
+pair_10,bg15,auprc,ViTESI 6L,minus scrambled,116,0.30021,0.26406,0.33645
+pair_10,bg15,auprc,ViTESI 6L,minus DeepSIF,116,0.03766,0.00557,0.07023
+pair_10,bg15,auprc,sLORETA,mean,116,0.33255,0.31153,0.35458
+pair_10,bg15,auprc,sLORETA,scrambled,116,0.02891,0.02656,0.03151
+pair_10,bg15,auprc,sLORETA,minus scrambled,116,0.30364,0.28261,0.32572
+pair_10,bg15,energy_fraction,Original DeepSIF,mean,116,0.2509,0.22335,0.27897
+pair_10,bg15,energy_fraction,Original DeepSIF,scrambled,116,0.02062,0.01659,0.02501
+pair_10,bg15,energy_fraction,Original DeepSIF,minus scrambled,116,0.23028,0.20223,0.25835
+pair_10,bg15,energy_fraction,ViTESI 3L,mean,116,0.29891,0.26718,0.33083
+pair_10,bg15,energy_fraction,ViTESI 3L,scrambled,116,0.01882,0.01595,0.02192
+pair_10,bg15,energy_fraction,ViTESI 3L,minus scrambled,116,0.28009,0.24824,0.31246
+pair_10,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,116,0.04801,0.01417,0.08144
+pair_10,bg15,energy_fraction,ViTESI 6L,mean,116,0.25165,0.22181,0.28238
+pair_10,bg15,energy_fraction,ViTESI 6L,scrambled,116,0.01787,0.01516,0.02083
+pair_10,bg15,energy_fraction,ViTESI 6L,minus scrambled,116,0.23378,0.20384,0.26501
+pair_10,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,116,0.00074,-0.02829,0.03038
+pair_10,bg15,energy_fraction,sLORETA,mean,116,0.14612,0.13976,0.15274
+pair_10,bg15,energy_fraction,sLORETA,scrambled,116,0.02213,0.02009,0.02437
+pair_10,bg15,energy_fraction,sLORETA,minus scrambled,116,0.12399,0.11751,0.13065
+pair_10,bg15,wasserstein_mm,Original DeepSIF,mean,116,54.18062,51.69371,56.70013
+pair_10,bg15,wasserstein_mm,Original DeepSIF,scrambled,116,83.45421,81.71648,85.24278
+pair_10,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,116,-29.27359,-32.35277,-26.34491
+pair_10,bg15,wasserstein_mm,ViTESI 3L,mean,116,49.58041,47.83045,51.40471
+pair_10,bg15,wasserstein_mm,ViTESI 3L,scrambled,116,83.91727,82.23474,85.66624
+pair_10,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,116,-34.33687,-36.61156,-32.10937
+pair_10,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,116,-4.60022,-6.83602,-2.44939
+pair_10,bg15,wasserstein_mm,ViTESI 6L,mean,116,52.01597,50.03256,54.03079
+pair_10,bg15,wasserstein_mm,ViTESI 6L,scrambled,116,83.6875,82.02795,85.44741
+pair_10,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,116,-31.67153,-34.11223,-29.22857
+pair_10,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,116,-2.16465,-4.37584,-0.01589
+pair_10,bg15,wasserstein_mm,sLORETA,mean,116,57.65909,56.65743,58.69905
+pair_10,bg15,wasserstein_mm,sLORETA,scrambled,116,83.61501,81.91629,85.41394
+pair_10,bg15,wasserstein_mm,sLORETA,minus scrambled,116,-25.95592,-27.36766,-24.56469
+pair_10,bg15,wasserstein_skill,Original DeepSIF,mean,116,0.34519,0.31403,0.37632
+pair_10,bg15,wasserstein_skill,Original DeepSIF,scrambled,116,0.00071,-0.00827,0.01
+pair_10,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,116,0.34447,0.31244,0.37641
+pair_10,bg15,wasserstein_skill,ViTESI 3L,mean,116,0.40232,0.38017,0.42402
+pair_10,bg15,wasserstein_skill,ViTESI 3L,scrambled,116,-0.00468,-0.01074,0.00153
+pair_10,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,116,0.407,0.38382,0.42992
+pair_10,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,116,0.05713,0.03008,0.08474
+pair_10,bg15,wasserstein_skill,ViTESI 6L,mean,116,0.37295,0.34801,0.39736
+pair_10,bg15,wasserstein_skill,ViTESI 6L,scrambled,116,-0.00191,-0.0079,0.00436
+pair_10,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,116,0.37486,0.34835,0.4007
+pair_10,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,116,0.02776,0.00118,0.05513
+pair_10,bg15,wasserstein_skill,sLORETA,mean,116,0.30594,0.29384,0.31756
+pair_10,bg15,wasserstein_skill,sLORETA,scrambled,116,-0.00049,-0.00388,0.00297
+pair_10,bg15,wasserstein_skill,sLORETA,minus scrambled,116,0.30643,0.29377,0.31879
+pair_10,bg15,peak_distance_mm,Original DeepSIF,mean,116,14.83956,11.76209,18.00964
+pair_10,bg15,peak_distance_mm,Original DeepSIF,scrambled,116,55.03637,50.26577,59.96029
+pair_10,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,116,-40.19681,-45.95985,-34.47962
+pair_10,bg15,peak_distance_mm,ViTESI 3L,mean,116,8.04132,6.14034,10.12611
+pair_10,bg15,peak_distance_mm,ViTESI 3L,scrambled,116,55.97573,51.8759,60.06465
+pair_10,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,116,-47.93441,-52.58776,-43.1926
+pair_10,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,116,-6.79824,-10.25508,-3.48169
+pair_10,bg15,peak_distance_mm,ViTESI 6L,mean,116,9.85606,7.83438,11.99065
+pair_10,bg15,peak_distance_mm,ViTESI 6L,scrambled,116,51.69771,47.08895,56.56589
+pair_10,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,116,-41.84165,-47.15659,-36.68107
+pair_10,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,116,-4.9835,-8.16467,-1.91482
+pair_10,bg15,peak_distance_mm,sLORETA,mean,116,3.15973,2.20173,4.13839
+pair_10,bg15,peak_distance_mm,sLORETA,scrambled,116,51.16631,46.70708,55.70122
+pair_10,bg15,peak_distance_mm,sLORETA,minus scrambled,116,-48.00658,-52.5646,-43.54959
+pair_10,bg15,dispersion_mm,Original DeepSIF,mean,116,23.08197,21.13475,25.07225
+pair_10,bg15,dispersion_mm,Original DeepSIF,scrambled,116,56.77245,55.2411,58.3508
+pair_10,bg15,dispersion_mm,Original DeepSIF,minus scrambled,116,-33.69048,-36.18766,-31.28993
+pair_10,bg15,dispersion_mm,ViTESI 3L,mean,116,20.56971,19.31778,21.91404
+pair_10,bg15,dispersion_mm,ViTESI 3L,scrambled,116,57.21074,55.70604,58.70748
+pair_10,bg15,dispersion_mm,ViTESI 3L,minus scrambled,116,-36.64103,-38.63253,-34.60489
+pair_10,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,116,-2.51226,-4.33254,-0.66096
+pair_10,bg15,dispersion_mm,ViTESI 6L,mean,116,22.96776,21.55329,24.46624
+pair_10,bg15,dispersion_mm,ViTESI 6L,scrambled,116,57.102,55.57198,58.6455
+pair_10,bg15,dispersion_mm,ViTESI 6L,minus scrambled,116,-34.13424,-36.32385,-31.88852
+pair_10,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,116,-0.11421,-1.86581,1.61214
+pair_10,bg15,dispersion_mm,sLORETA,mean,116,29.37471,28.84966,29.91539
+pair_10,bg15,dispersion_mm,sLORETA,scrambled,116,56.98414,55.59816,58.39144
+pair_10,bg15,dispersion_mm,sLORETA,minus scrambled,116,-27.60944,-28.95214,-26.27955
+pair_10,bg15,energy_chance_surface,,mean,116,0.01897,0.01831,0.01968
+pair_10,bg15,energy_chance_regions,,mean,116,0.02012,0.02012,0.02012
+pair_200ms,bg15,auc,Original DeepSIF,mean,116,0.73254,0.71629,0.74871
+pair_200ms,bg15,auc,Original DeepSIF,scrambled,116,0.50791,0.4998,0.516
+pair_200ms,bg15,auc,Original DeepSIF,minus scrambled,116,0.22463,0.2077,0.2418
+pair_200ms,bg15,auc,ViTESI 3L,mean,116,0.77195,0.75284,0.791
+pair_200ms,bg15,auc,ViTESI 3L,scrambled,116,0.50438,0.49586,0.51303
+pair_200ms,bg15,auc,ViTESI 3L,minus scrambled,116,0.26757,0.24621,0.2885
+pair_200ms,bg15,auc,ViTESI 3L,minus DeepSIF,116,0.03941,0.02126,0.05745
+pair_200ms,bg15,auc,ViTESI 6L,mean,116,0.75714,0.73932,0.77477
+pair_200ms,bg15,auc,ViTESI 6L,scrambled,116,0.50339,0.49505,0.51175
+pair_200ms,bg15,auc,ViTESI 6L,minus scrambled,116,0.25374,0.23383,0.27289
+pair_200ms,bg15,auc,ViTESI 6L,minus DeepSIF,116,0.02459,0.00673,0.04179
+pair_200ms,bg15,auc,sLORETA,mean,116,0.68596,0.66852,0.70356
+pair_200ms,bg15,auc,sLORETA,scrambled,116,0.50939,0.50113,0.5176
+pair_200ms,bg15,auc,sLORETA,minus scrambled,116,0.17657,0.15743,0.19597
+pair_200ms,bg15,auprc,Original DeepSIF,mean,116,0.43471,0.41543,0.45373
+pair_200ms,bg15,auprc,Original DeepSIF,scrambled,116,0.04801,0.0458,0.05023
+pair_200ms,bg15,auprc,Original DeepSIF,minus scrambled,116,0.3867,0.36749,0.40556
+pair_200ms,bg15,auprc,ViTESI 3L,mean,116,0.41477,0.39169,0.43706
+pair_200ms,bg15,auprc,ViTESI 3L,scrambled,116,0.04753,0.04503,0.05017
+pair_200ms,bg15,auprc,ViTESI 3L,minus scrambled,116,0.36723,0.34447,0.38932
+pair_200ms,bg15,auprc,ViTESI 3L,minus DeepSIF,116,-0.01995,-0.04054,-0.00018
+pair_200ms,bg15,auprc,ViTESI 6L,mean,116,0.41109,0.3892,0.43185
+pair_200ms,bg15,auprc,ViTESI 6L,scrambled,116,0.048,0.04542,0.05065
+pair_200ms,bg15,auprc,ViTESI 6L,minus scrambled,116,0.36309,0.34119,0.3839
+pair_200ms,bg15,auprc,ViTESI 6L,minus DeepSIF,116,-0.02362,-0.04327,-0.00455
+pair_200ms,bg15,auprc,sLORETA,mean,116,0.25698,0.24076,0.27352
+pair_200ms,bg15,auprc,sLORETA,scrambled,116,0.04867,0.04623,0.05106
+pair_200ms,bg15,auprc,sLORETA,minus scrambled,116,0.20831,0.1918,0.22519
+pair_200ms,bg15,energy_fraction,Original DeepSIF,mean,116,0.64311,0.61987,0.66511
+pair_200ms,bg15,energy_fraction,Original DeepSIF,scrambled,116,0.04162,0.03536,0.04789
+pair_200ms,bg15,energy_fraction,Original DeepSIF,minus scrambled,116,0.60149,0.57662,0.62438
+pair_200ms,bg15,energy_fraction,ViTESI 3L,mean,116,0.64067,0.60649,0.67371
+pair_200ms,bg15,energy_fraction,ViTESI 3L,scrambled,116,0.03779,0.03045,0.04574
+pair_200ms,bg15,energy_fraction,ViTESI 3L,minus scrambled,116,0.60288,0.56776,0.63601
+pair_200ms,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,116,-0.00244,-0.03606,0.02959
+pair_200ms,bg15,energy_fraction,ViTESI 6L,mean,116,0.66097,0.62787,0.69226
+pair_200ms,bg15,energy_fraction,ViTESI 6L,scrambled,116,0.04031,0.03217,0.04904
+pair_200ms,bg15,energy_fraction,ViTESI 6L,minus scrambled,116,0.62067,0.58671,0.65256
+pair_200ms,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,116,0.01786,-0.01436,0.04945
+pair_200ms,bg15,energy_fraction,sLORETA,mean,116,0.20441,0.1924,0.21628
+pair_200ms,bg15,energy_fraction,sLORETA,scrambled,116,0.04399,0.04083,0.04709
+pair_200ms,bg15,energy_fraction,sLORETA,minus scrambled,116,0.16042,0.14834,0.17244
+pair_200ms,bg15,wasserstein_mm,Original DeepSIF,mean,116,58.57169,55.85601,61.27421
+pair_200ms,bg15,wasserstein_mm,Original DeepSIF,scrambled,116,79.22171,77.25444,81.25056
+pair_200ms,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,116,-20.65002,-24.26063,-17.05395
+pair_200ms,bg15,wasserstein_mm,ViTESI 3L,mean,116,57.03776,54.74709,59.36052
+pair_200ms,bg15,wasserstein_mm,ViTESI 3L,scrambled,116,79.59704,77.77774,81.47518
+pair_200ms,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,116,-22.55928,-25.63466,-19.44361
+pair_200ms,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,116,-1.53394,-2.87492,-0.27687
+pair_200ms,bg15,wasserstein_mm,ViTESI 6L,mean,116,57.21308,54.81531,59.70773
+pair_200ms,bg15,wasserstein_mm,ViTESI 6L,scrambled,116,79.62456,77.81863,81.53145
+pair_200ms,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,116,-22.41148,-25.59786,-19.15871
+pair_200ms,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,116,-1.35861,-2.45866,-0.24833
+pair_200ms,bg15,wasserstein_mm,sLORETA,mean,116,64.37439,62.89282,65.92856
+pair_200ms,bg15,wasserstein_mm,sLORETA,scrambled,116,79.13059,77.38046,81.00493
+pair_200ms,bg15,wasserstein_mm,sLORETA,minus scrambled,116,-14.7562,-17.07551,-12.45126
+pair_200ms,bg15,wasserstein_skill,Original DeepSIF,mean,116,0.24421,0.2029,0.28405
+pair_200ms,bg15,wasserstein_skill,Original DeepSIF,scrambled,116,-0.00287,-0.01362,0.00852
+pair_200ms,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,116,0.24708,0.20427,0.28911
+pair_200ms,bg15,wasserstein_skill,ViTESI 3L,mean,116,0.26573,0.23054,0.29969
+pair_200ms,bg15,wasserstein_skill,ViTESI 3L,scrambled,116,-0.00864,-0.01776,0.00089
+pair_200ms,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,116,0.27437,0.23822,0.30923
+pair_200ms,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,116,0.02152,0.00517,0.03918
+pair_200ms,bg15,wasserstein_skill,ViTESI 6L,mean,116,0.26364,0.2265,0.29981
+pair_200ms,bg15,wasserstein_skill,ViTESI 6L,scrambled,116,-0.00901,-0.01873,0.00105
+pair_200ms,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,116,0.27265,0.23474,0.30964
+pair_200ms,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,116,0.01943,0.00482,0.03394
+pair_200ms,bg15,wasserstein_skill,sLORETA,mean,116,0.17441,0.14928,0.19928
+pair_200ms,bg15,wasserstein_skill,sLORETA,scrambled,116,-0.00209,-0.00584,0.00175
+pair_200ms,bg15,wasserstein_skill,sLORETA,minus scrambled,116,0.1765,0.15053,0.20206
+pair_200ms,bg15,peak_distance_mm,Original DeepSIF,mean,116,0.77683,0.36843,1.27707
+pair_200ms,bg15,peak_distance_mm,Original DeepSIF,scrambled,116,47.25656,43.05972,51.53458
+pair_200ms,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,116,-46.47973,-50.70066,-42.30004
+pair_200ms,bg15,peak_distance_mm,ViTESI 3L,mean,116,1.07063,0.52182,1.73602
+pair_200ms,bg15,peak_distance_mm,ViTESI 3L,scrambled,116,47.13392,42.56437,51.71965
+pair_200ms,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,116,-46.0633,-50.76107,-41.31554
+pair_200ms,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,116,0.2938,-0.2964,0.96497
+pair_200ms,bg15,peak_distance_mm,ViTESI 6L,mean,116,1.23464,0.57702,2.07608
+pair_200ms,bg15,peak_distance_mm,ViTESI 6L,scrambled,116,42.14238,37.51315,46.80848
+pair_200ms,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,116,-40.90774,-45.65776,-36.1733
+pair_200ms,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,116,0.45781,-0.25172,1.32317
+pair_200ms,bg15,peak_distance_mm,sLORETA,mean,116,1.43672,0.95668,1.96384
+pair_200ms,bg15,peak_distance_mm,sLORETA,scrambled,116,47.61403,43.30258,51.88651
+pair_200ms,bg15,peak_distance_mm,sLORETA,minus scrambled,116,-46.17731,-50.43367,-41.85296
+pair_200ms,bg15,dispersion_mm,Original DeepSIF,mean,116,9.74401,9.21146,10.33263
+pair_200ms,bg15,dispersion_mm,Original DeepSIF,scrambled,116,51.18694,49.65894,52.71077
+pair_200ms,bg15,dispersion_mm,Original DeepSIF,minus scrambled,116,-41.44293,-43.02511,-39.81929
+pair_200ms,bg15,dispersion_mm,ViTESI 3L,mean,116,10.40303,9.65837,11.26547
+pair_200ms,bg15,dispersion_mm,ViTESI 3L,scrambled,116,51.31883,49.76789,52.84318
+pair_200ms,bg15,dispersion_mm,ViTESI 3L,minus scrambled,116,-40.9158,-42.55125,-39.20001
+pair_200ms,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,116,0.65902,-0.12467,1.48282
+pair_200ms,bg15,dispersion_mm,ViTESI 6L,mean,116,9.78188,9.09454,10.57714
+pair_200ms,bg15,dispersion_mm,ViTESI 6L,scrambled,116,51.20564,49.62907,52.79206
+pair_200ms,bg15,dispersion_mm,ViTESI 6L,minus scrambled,116,-41.42376,-43.04305,-39.73471
+pair_200ms,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,116,0.03787,-0.63539,0.72356
+pair_200ms,bg15,dispersion_mm,sLORETA,mean,116,27.40758,26.90237,27.93308
+pair_200ms,bg15,dispersion_mm,sLORETA,scrambled,116,51.79567,50.41683,53.23434
+pair_200ms,bg15,dispersion_mm,sLORETA,minus scrambled,116,-24.38808,-25.85559,-22.93311
+pair_200ms,bg15,energy_chance_surface,,mean,116,0.04034,0.03836,0.04236
+pair_200ms,bg15,energy_chance_regions,,mean,116,0.04087,0.03926,0.04251
+pair_50ms,bg15,auc,Original DeepSIF,mean,116,0.75173,0.73515,0.76825
+pair_50ms,bg15,auc,Original DeepSIF,scrambled,116,0.50136,0.4927,0.5103
+pair_50ms,bg15,auc,Original DeepSIF,minus scrambled,116,0.25037,0.23177,0.26877
+pair_50ms,bg15,auc,ViTESI 3L,mean,116,0.84564,0.82576,0.86454
+pair_50ms,bg15,auc,ViTESI 3L,scrambled,116,0.5005,0.49187,0.50948
+pair_50ms,bg15,auc,ViTESI 3L,minus scrambled,116,0.34515,0.32504,0.36419
+pair_50ms,bg15,auc,ViTESI 3L,minus DeepSIF,116,0.09391,0.07315,0.11478
+pair_50ms,bg15,auc,ViTESI 6L,mean,116,0.84815,0.8294,0.86643
+pair_50ms,bg15,auc,ViTESI 6L,scrambled,116,0.50079,0.49122,0.51044
+pair_50ms,bg15,auc,ViTESI 6L,minus scrambled,116,0.34736,0.32623,0.36777
+pair_50ms,bg15,auc,ViTESI 6L,minus DeepSIF,116,0.09641,0.07699,0.11616
+pair_50ms,bg15,auc,sLORETA,mean,116,0.73178,0.7152,0.74837
+pair_50ms,bg15,auc,sLORETA,scrambled,116,0.50564,0.4971,0.51434
+pair_50ms,bg15,auc,sLORETA,minus scrambled,116,0.22614,0.20759,0.24449
+pair_50ms,bg15,auprc,Original DeepSIF,mean,116,0.4444,0.42317,0.46627
+pair_50ms,bg15,auprc,Original DeepSIF,scrambled,116,0.04719,0.04493,0.04949
+pair_50ms,bg15,auprc,Original DeepSIF,minus scrambled,116,0.39721,0.37633,0.41861
+pair_50ms,bg15,auprc,ViTESI 3L,mean,116,0.4486,0.42132,0.47516
+pair_50ms,bg15,auprc,ViTESI 3L,scrambled,116,0.04558,0.04347,0.0478
+pair_50ms,bg15,auprc,ViTESI 3L,minus scrambled,116,0.40301,0.37638,0.42881
+pair_50ms,bg15,auprc,ViTESI 3L,minus DeepSIF,116,0.0042,-0.02261,0.02971
+pair_50ms,bg15,auprc,ViTESI 6L,mean,116,0.45865,0.43183,0.48495
+pair_50ms,bg15,auprc,ViTESI 6L,scrambled,116,0.04604,0.04369,0.04844
+pair_50ms,bg15,auprc,ViTESI 6L,minus scrambled,116,0.41261,0.38634,0.43857
+pair_50ms,bg15,auprc,ViTESI 6L,minus DeepSIF,116,0.01425,-0.01148,0.03955
+pair_50ms,bg15,auprc,sLORETA,mean,116,0.27571,0.25929,0.29297
+pair_50ms,bg15,auprc,sLORETA,scrambled,116,0.04772,0.04529,0.05019
+pair_50ms,bg15,auprc,sLORETA,minus scrambled,116,0.22798,0.2113,0.24515
+pair_50ms,bg15,energy_fraction,Original DeepSIF,mean,116,0.64006,0.6145,0.66562
+pair_50ms,bg15,energy_fraction,Original DeepSIF,scrambled,116,0.03683,0.03119,0.04256
+pair_50ms,bg15,energy_fraction,Original DeepSIF,minus scrambled,116,0.60323,0.57769,0.62845
+pair_50ms,bg15,energy_fraction,ViTESI 3L,mean,116,0.58929,0.55593,0.6221
+pair_50ms,bg15,energy_fraction,ViTESI 3L,scrambled,116,0.0322,0.02684,0.03782
+pair_50ms,bg15,energy_fraction,ViTESI 3L,minus scrambled,116,0.55709,0.5234,0.58998
+pair_50ms,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,116,-0.05077,-0.08801,-0.01491
+pair_50ms,bg15,energy_fraction,ViTESI 6L,mean,116,0.61767,0.58456,0.65006
+pair_50ms,bg15,energy_fraction,ViTESI 6L,scrambled,116,0.02993,0.02461,0.03545
+pair_50ms,bg15,energy_fraction,ViTESI 6L,minus scrambled,116,0.58773,0.55401,0.62061
+pair_50ms,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,116,-0.02239,-0.05794,0.01238
+pair_50ms,bg15,energy_fraction,sLORETA,mean,116,0.21238,0.20081,0.22413
+pair_50ms,bg15,energy_fraction,sLORETA,scrambled,116,0.04104,0.03781,0.04428
+pair_50ms,bg15,energy_fraction,sLORETA,minus scrambled,116,0.17134,0.1598,0.18302
+pair_50ms,bg15,wasserstein_mm,Original DeepSIF,mean,116,56.64424,53.71522,59.57745
+pair_50ms,bg15,wasserstein_mm,Original DeepSIF,scrambled,116,79.87383,77.98707,81.81852
+pair_50ms,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,116,-23.22959,-27.05677,-19.38878
+pair_50ms,bg15,wasserstein_mm,ViTESI 3L,mean,116,52.96886,50.61128,55.41482
+pair_50ms,bg15,wasserstein_mm,ViTESI 3L,scrambled,116,80.25322,78.47174,82.11603
+pair_50ms,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,116,-27.28436,-30.53843,-24.00213
+pair_50ms,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,116,-3.67538,-5.44786,-1.91612
+pair_50ms,bg15,wasserstein_mm,ViTESI 6L,mean,116,52.15839,49.91691,54.47953
+pair_50ms,bg15,wasserstein_mm,ViTESI 6L,scrambled,116,80.4319,78.62414,82.34147
+pair_50ms,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,116,-28.27351,-31.54754,-25.05536
+pair_50ms,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,116,-4.48585,-6.20307,-2.85362
+pair_50ms,bg15,wasserstein_mm,sLORETA,mean,116,62.39284,60.98888,63.7984
+pair_50ms,bg15,wasserstein_mm,sLORETA,scrambled,116,79.28105,77.56075,81.13196
+pair_50ms,bg15,wasserstein_mm,sLORETA,minus scrambled,116,-16.88821,-19.12728,-14.68657
+pair_50ms,bg15,wasserstein_skill,Original DeepSIF,mean,116,0.26679,0.22301,0.31038
+pair_50ms,bg15,wasserstein_skill,Original DeepSIF,scrambled,116,-0.01208,-0.02298,-0.00094
+pair_50ms,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,116,0.27887,0.23375,0.32384
+pair_50ms,bg15,wasserstein_skill,ViTESI 3L,mean,116,0.31654,0.28029,0.3515
+pair_50ms,bg15,wasserstein_skill,ViTESI 3L,scrambled,116,-0.0172,-0.02613,-0.00837
+pair_50ms,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,116,0.33374,0.29647,0.36978
+pair_50ms,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,116,0.04974,0.02676,0.07274
+pair_50ms,bg15,wasserstein_skill,ViTESI 6L,mean,116,0.32639,0.29162,0.3604
+pair_50ms,bg15,wasserstein_skill,ViTESI 6L,scrambled,116,-0.01923,-0.02865,-0.01007
+pair_50ms,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,116,0.34563,0.3093,0.38097
+pair_50ms,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,116,0.0596,0.03855,0.08129
+pair_50ms,bg15,wasserstein_skill,sLORETA,mean,116,0.19922,0.17485,0.22323
+pair_50ms,bg15,wasserstein_skill,sLORETA,scrambled,116,-0.00415,-0.0078,-0.00054
+pair_50ms,bg15,wasserstein_skill,sLORETA,minus scrambled,116,0.20337,0.17879,0.22782
+pair_50ms,bg15,peak_distance_mm,Original DeepSIF,mean,116,1.2534,0.6768,1.92682
+pair_50ms,bg15,peak_distance_mm,Original DeepSIF,scrambled,116,43.76687,39.18351,48.42154
+pair_50ms,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,116,-42.51347,-47.16188,-37.89395
+pair_50ms,bg15,peak_distance_mm,ViTESI 3L,mean,116,1.47893,0.83367,2.2426
+pair_50ms,bg15,peak_distance_mm,ViTESI 3L,scrambled,116,48.65622,44.35987,53.02334
+pair_50ms,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,116,-47.17728,-51.78026,-42.63878
+pair_50ms,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,116,0.22554,-0.70941,1.16271
+pair_50ms,bg15,peak_distance_mm,ViTESI 6L,mean,116,1.16688,0.59435,1.83499
+pair_50ms,bg15,peak_distance_mm,ViTESI 6L,scrambled,116,44.36027,40.34519,48.49944
+pair_50ms,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,116,-43.1934,-47.46567,-39.00245
+pair_50ms,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,116,-0.08652,-1.00495,0.82301
+pair_50ms,bg15,peak_distance_mm,sLORETA,mean,116,1.67228,1.11463,2.26855
+pair_50ms,bg15,peak_distance_mm,sLORETA,scrambled,116,48.76994,44.48813,53.00159
+pair_50ms,bg15,peak_distance_mm,sLORETA,minus scrambled,116,-47.09766,-51.36007,-42.81131
+pair_50ms,bg15,dispersion_mm,Original DeepSIF,mean,116,9.8544,9.27719,10.49044
+pair_50ms,bg15,dispersion_mm,Original DeepSIF,scrambled,116,52.02303,50.4601,53.58548
+pair_50ms,bg15,dispersion_mm,Original DeepSIF,minus scrambled,116,-42.16864,-43.84562,-40.49864
+pair_50ms,bg15,dispersion_mm,ViTESI 3L,mean,116,11.35748,10.67665,12.09608
+pair_50ms,bg15,dispersion_mm,ViTESI 3L,scrambled,116,52.54389,51.09785,53.99087
+pair_50ms,bg15,dispersion_mm,ViTESI 3L,minus scrambled,116,-41.1864,-42.82015,-39.5157
+pair_50ms,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,116,1.50309,0.66988,2.34535
+pair_50ms,bg15,dispersion_mm,ViTESI 6L,mean,116,10.82602,10.1666,11.54182
+pair_50ms,bg15,dispersion_mm,ViTESI 6L,scrambled,116,52.59203,51.04714,54.09932
+pair_50ms,bg15,dispersion_mm,ViTESI 6L,minus scrambled,116,-41.76601,-43.47814,-39.99024
+pair_50ms,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,116,0.97162,0.2293,1.72345
+pair_50ms,bg15,dispersion_mm,sLORETA,mean,116,27.18269,26.63341,27.76277
+pair_50ms,bg15,dispersion_mm,sLORETA,scrambled,116,52.02394,50.65385,53.4414
+pair_50ms,bg15,dispersion_mm,sLORETA,minus scrambled,116,-24.84125,-26.2868,-23.42222
+pair_50ms,bg15,energy_chance_surface,,mean,116,0.04034,0.03836,0.04236
+pair_50ms,bg15,energy_chance_regions,,mean,116,0.04087,0.03926,0.04251
+pair_native,bg15,auc,Original DeepSIF,mean,116,0.82761,0.80851,0.8471
+pair_native,bg15,auc,Original DeepSIF,scrambled,116,0.51099,0.50321,0.51867
+pair_native,bg15,auc,Original DeepSIF,minus scrambled,116,0.31662,0.29677,0.33627
+pair_native,bg15,auc,ViTESI 3L,mean,116,0.8598,0.83973,0.87924
+pair_native,bg15,auc,ViTESI 3L,scrambled,116,0.49562,0.48603,0.50513
+pair_native,bg15,auc,ViTESI 3L,minus scrambled,116,0.36418,0.34435,0.38402
+pair_native,bg15,auc,ViTESI 3L,minus DeepSIF,116,0.03219,0.01254,0.05096
+pair_native,bg15,auc,ViTESI 6L,mean,116,0.84947,0.8306,0.86788
+pair_native,bg15,auc,ViTESI 6L,scrambled,116,0.49767,0.4896,0.50591
+pair_native,bg15,auc,ViTESI 6L,minus scrambled,116,0.3518,0.33248,0.37164
+pair_native,bg15,auc,ViTESI 6L,minus DeepSIF,116,0.02186,0.00229,0.04096
+pair_native,bg15,auc,sLORETA,mean,116,0.81575,0.80163,0.82973
+pair_native,bg15,auc,sLORETA,scrambled,116,0.51102,0.5014,0.52033
+pair_native,bg15,auc,sLORETA,minus scrambled,116,0.30473,0.28835,0.32107
+pair_native,bg15,auprc,Original DeepSIF,mean,116,0.46638,0.43897,0.49436
+pair_native,bg15,auprc,Original DeepSIF,scrambled,116,0.04795,0.04554,0.05045
+pair_native,bg15,auprc,Original DeepSIF,minus scrambled,116,0.41844,0.39131,0.44591
+pair_native,bg15,auprc,ViTESI 3L,mean,116,0.45175,0.42245,0.48093
+pair_native,bg15,auprc,ViTESI 3L,scrambled,116,0.04596,0.04367,0.04826
+pair_native,bg15,auprc,ViTESI 3L,minus scrambled,116,0.40579,0.37681,0.43435
+pair_native,bg15,auprc,ViTESI 3L,minus DeepSIF,116,-0.01463,-0.04601,0.01679
+pair_native,bg15,auprc,ViTESI 6L,mean,116,0.44475,0.41457,0.47544
+pair_native,bg15,auprc,ViTESI 6L,scrambled,116,0.04626,0.044,0.04861
+pair_native,bg15,auprc,ViTESI 6L,minus scrambled,116,0.39849,0.36846,0.42872
+pair_native,bg15,auprc,ViTESI 6L,minus DeepSIF,116,-0.02163,-0.0529,0.00969
+pair_native,bg15,auprc,sLORETA,mean,116,0.32339,0.30771,0.33954
+pair_native,bg15,auprc,sLORETA,scrambled,116,0.04906,0.04638,0.05183
+pair_native,bg15,auprc,sLORETA,minus scrambled,116,0.27433,0.2582,0.29084
+pair_native,bg15,energy_fraction,Original DeepSIF,mean,116,0.58928,0.55276,0.62424
+pair_native,bg15,energy_fraction,Original DeepSIF,scrambled,116,0.0424,0.03569,0.04941
+pair_native,bg15,energy_fraction,Original DeepSIF,minus scrambled,116,0.54687,0.51052,0.58153
+pair_native,bg15,energy_fraction,ViTESI 3L,mean,116,0.54972,0.51361,0.58573
+pair_native,bg15,energy_fraction,ViTESI 3L,scrambled,116,0.03478,0.02937,0.04057
+pair_native,bg15,energy_fraction,ViTESI 3L,minus scrambled,116,0.51494,0.47796,0.55161
+pair_native,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,116,-0.03956,-0.07836,-5e-05
+pair_native,bg15,energy_fraction,ViTESI 6L,mean,116,0.54796,0.51001,0.58558
+pair_native,bg15,energy_fraction,ViTESI 6L,scrambled,116,0.03559,0.02981,0.04161
+pair_native,bg15,energy_fraction,ViTESI 6L,minus scrambled,116,0.51237,0.47408,0.55058
+pair_native,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,116,-0.04131,-0.08021,-0.00297
+pair_native,bg15,energy_fraction,sLORETA,mean,116,0.22186,0.21116,0.23285
+pair_native,bg15,energy_fraction,sLORETA,scrambled,116,0.04367,0.04017,0.04719
+pair_native,bg15,energy_fraction,sLORETA,minus scrambled,116,0.17819,0.1675,0.18898
+pair_native,bg15,wasserstein_mm,Original DeepSIF,mean,116,50.0913,47.4155,52.82489
+pair_native,bg15,wasserstein_mm,Original DeepSIF,scrambled,116,79.0962,77.17862,81.05167
+pair_native,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,116,-29.00489,-32.61824,-25.46342
+pair_native,bg15,wasserstein_mm,ViTESI 3L,mean,116,48.13701,46.19306,50.15508
+pair_native,bg15,wasserstein_mm,ViTESI 3L,scrambled,116,79.46246,77.65554,81.3389
+pair_native,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,116,-31.32545,-34.06965,-28.60652
+pair_native,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,116,-1.95429,-3.94113,0.02967
+pair_native,bg15,wasserstein_mm,ViTESI 6L,mean,116,48.2138,46.2114,50.22881
+pair_native,bg15,wasserstein_mm,ViTESI 6L,scrambled,116,79.38157,77.58013,81.27846
+pair_native,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,116,-31.16777,-33.97612,-28.41963
+pair_native,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,116,-1.8775,-3.96082,0.17086
+pair_native,bg15,wasserstein_mm,sLORETA,mean,116,56.86167,55.68671,58.10157
+pair_native,bg15,wasserstein_mm,sLORETA,scrambled,116,78.99954,77.26283,80.86541
+pair_native,bg15,wasserstein_mm,sLORETA,minus scrambled,116,-22.13786,-23.87706,-20.38944
+pair_native,bg15,wasserstein_skill,Original DeepSIF,mean,116,0.35129,0.31082,0.39104
+pair_native,bg15,wasserstein_skill,Original DeepSIF,scrambled,116,-0.00186,-0.01288,0.00956
+pair_native,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,116,0.35315,0.31186,0.39404
+pair_native,bg15,wasserstein_skill,ViTESI 3L,mean,116,0.38123,0.3522,0.40999
+pair_native,bg15,wasserstein_skill,ViTESI 3L,scrambled,116,-0.00657,-0.01434,0.00125
+pair_native,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,116,0.3878,0.35765,0.41745
+pair_native,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,116,0.02994,0.00483,0.05515
+pair_native,bg15,wasserstein_skill,ViTESI 6L,mean,116,0.38033,0.35088,0.40923
+pair_native,bg15,wasserstein_skill,ViTESI 6L,scrambled,116,-0.00573,-0.01387,0.00221
+pair_native,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,116,0.38606,0.35594,0.41614
+pair_native,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,116,0.02904,0.0028,0.05635
+pair_native,bg15,wasserstein_skill,sLORETA,mean,116,0.27256,0.25371,0.29115
+pair_native,bg15,wasserstein_skill,sLORETA,scrambled,116,-0.00051,-0.00417,0.00319
+pair_native,bg15,wasserstein_skill,sLORETA,minus scrambled,116,0.27307,0.25423,0.29143
+pair_native,bg15,peak_distance_mm,Original DeepSIF,mean,116,3.98244,2.39535,5.82919
+pair_native,bg15,peak_distance_mm,Original DeepSIF,scrambled,116,46.11315,41.82312,50.58982
+pair_native,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,116,-42.1307,-46.63895,-37.72347
+pair_native,bg15,peak_distance_mm,ViTESI 3L,mean,116,2.66663,1.75197,3.65703
+pair_native,bg15,peak_distance_mm,ViTESI 3L,scrambled,116,48.64843,44.28288,53.10652
+pair_native,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,116,-45.9818,-50.56791,-41.53854
+pair_native,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,116,-1.31581,-3.06046,0.23862
+pair_native,bg15,peak_distance_mm,ViTESI 6L,mean,116,3.05333,1.96598,4.21304
+pair_native,bg15,peak_distance_mm,ViTESI 6L,scrambled,116,50.04548,45.48241,54.79486
+pair_native,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,116,-46.99215,-51.73047,-42.3736
+pair_native,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,116,-0.92912,-2.67753,0.64352
+pair_native,bg15,peak_distance_mm,sLORETA,mean,116,1.53197,0.92271,2.21381
+pair_native,bg15,peak_distance_mm,sLORETA,scrambled,116,45.08887,40.60806,49.63831
+pair_native,bg15,peak_distance_mm,sLORETA,minus scrambled,116,-43.5569,-48.10316,-39.0726
+pair_native,bg15,dispersion_mm,Original DeepSIF,mean,116,12.21086,11.04288,13.48811
+pair_native,bg15,dispersion_mm,Original DeepSIF,scrambled,116,51.35008,49.74963,52.96711
+pair_native,bg15,dispersion_mm,Original DeepSIF,minus scrambled,116,-39.13922,-41.0646,-37.15586
+pair_native,bg15,dispersion_mm,ViTESI 3L,mean,116,12.7343,11.83675,13.66578
+pair_native,bg15,dispersion_mm,ViTESI 3L,scrambled,116,51.74785,50.22351,53.27465
+pair_native,bg15,dispersion_mm,ViTESI 3L,minus scrambled,116,-39.01355,-40.60343,-37.42985
+pair_native,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,116,0.52344,-0.82057,1.73225
+pair_native,bg15,dispersion_mm,ViTESI 6L,mean,116,13.32429,12.34861,14.32108
+pair_native,bg15,dispersion_mm,ViTESI 6L,scrambled,116,51.60106,50.02855,53.18053
+pair_native,bg15,dispersion_mm,ViTESI 6L,minus scrambled,116,-38.27677,-39.9687,-36.5863
+pair_native,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,116,1.11343,-0.07389,2.2117
+pair_native,bg15,dispersion_mm,sLORETA,mean,116,26.51541,25.92518,27.13085
+pair_native,bg15,dispersion_mm,sLORETA,scrambled,116,51.65041,50.26465,53.07039
+pair_native,bg15,dispersion_mm,sLORETA,minus scrambled,116,-25.135,-26.41376,-23.83354
+pair_native,bg15,energy_chance_surface,,mean,116,0.04034,0.03836,0.04236
+pair_native,bg15,energy_chance_regions,,mean,116,0.04087,0.03926,0.04251
+pair_ref,bg15,auc,Original DeepSIF,mean,116,0.88562,0.86856,0.90213
+pair_ref,bg15,auc,Original DeepSIF,scrambled,116,0.51111,0.50334,0.51877
+pair_ref,bg15,auc,Original DeepSIF,minus scrambled,116,0.37451,0.35573,0.39287
+pair_ref,bg15,auc,ViTESI 3L,mean,116,0.91657,0.90176,0.93046
+pair_ref,bg15,auc,ViTESI 3L,scrambled,116,0.50195,0.49307,0.51078
+pair_ref,bg15,auc,ViTESI 3L,minus scrambled,116,0.41462,0.39923,0.42945
+pair_ref,bg15,auc,ViTESI 3L,minus DeepSIF,116,0.03095,0.01292,0.04818
+pair_ref,bg15,auc,ViTESI 6L,mean,116,0.89161,0.87285,0.90923
+pair_ref,bg15,auc,ViTESI 6L,scrambled,116,0.49966,0.49161,0.508
+pair_ref,bg15,auc,ViTESI 6L,minus scrambled,116,0.39196,0.37253,0.41027
+pair_ref,bg15,auc,ViTESI 6L,minus DeepSIF,116,0.00599,-0.01462,0.02597
+pair_ref,bg15,auc,sLORETA,mean,116,0.85343,0.8447,0.86214
+pair_ref,bg15,auc,sLORETA,scrambled,116,0.51009,0.50071,0.51977
+pair_ref,bg15,auc,sLORETA,minus scrambled,116,0.34334,0.3306,0.35588
+pair_ref,bg15,auprc,Original DeepSIF,mean,116,0.4291,0.39031,0.46789
+pair_ref,bg15,auprc,Original DeepSIF,scrambled,116,0.04766,0.04521,0.05019
+pair_ref,bg15,auprc,Original DeepSIF,minus scrambled,116,0.38144,0.34294,0.41989
+pair_ref,bg15,auprc,ViTESI 3L,mean,116,0.47126,0.43721,0.5043
+pair_ref,bg15,auprc,ViTESI 3L,scrambled,116,0.04702,0.04454,0.0496
+pair_ref,bg15,auprc,ViTESI 3L,minus scrambled,116,0.42424,0.39061,0.45693
+pair_ref,bg15,auprc,ViTESI 3L,minus DeepSIF,116,0.04216,0.00429,0.07968
+pair_ref,bg15,auprc,ViTESI 6L,mean,116,0.4251,0.38789,0.4618
+pair_ref,bg15,auprc,ViTESI 6L,scrambled,116,0.04739,0.04488,0.04999
+pair_ref,bg15,auprc,ViTESI 6L,minus scrambled,116,0.37771,0.34076,0.41417
+pair_ref,bg15,auprc,ViTESI 6L,minus DeepSIF,116,-0.004,-0.04007,0.03311
+pair_ref,bg15,auprc,sLORETA,mean,116,0.35186,0.33343,0.37036
+pair_ref,bg15,auprc,sLORETA,scrambled,116,0.04791,0.04534,0.0506
+pair_ref,bg15,auprc,sLORETA,minus scrambled,116,0.30396,0.28538,0.32287
+pair_ref,bg15,energy_fraction,Original DeepSIF,mean,116,0.4351,0.39378,0.47551
+pair_ref,bg15,energy_fraction,Original DeepSIF,scrambled,116,0.04151,0.03575,0.04748
+pair_ref,bg15,energy_fraction,Original DeepSIF,minus scrambled,116,0.39359,0.35315,0.43369
+pair_ref,bg15,energy_fraction,ViTESI 3L,mean,116,0.42323,0.39336,0.45305
+pair_ref,bg15,energy_fraction,ViTESI 3L,scrambled,116,0.0397,0.03499,0.04467
+pair_ref,bg15,energy_fraction,ViTESI 3L,minus scrambled,116,0.38353,0.35388,0.41334
+pair_ref,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,116,-0.01187,-0.05111,0.02789
+pair_ref,bg15,energy_fraction,ViTESI 6L,mean,116,0.39091,0.35633,0.4251
+pair_ref,bg15,energy_fraction,ViTESI 6L,scrambled,116,0.04067,0.03548,0.04604
+pair_ref,bg15,energy_fraction,ViTESI 6L,minus scrambled,116,0.35024,0.31563,0.38455
+pair_ref,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,116,-0.04419,-0.08162,-0.00555
+pair_ref,bg15,energy_fraction,sLORETA,mean,116,0.21269,0.20346,0.22233
+pair_ref,bg15,energy_fraction,sLORETA,scrambled,116,0.04222,0.03931,0.04528
+pair_ref,bg15,energy_fraction,sLORETA,minus scrambled,116,0.17047,0.16143,0.1799
+pair_ref,bg15,wasserstein_mm,Original DeepSIF,mean,116,48.21197,45.4159,51.19719
+pair_ref,bg15,wasserstein_mm,Original DeepSIF,scrambled,116,78.99443,77.16231,80.90292
+pair_ref,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,116,-30.78246,-34.09829,-27.43034
+pair_ref,bg15,wasserstein_mm,ViTESI 3L,mean,116,43.96224,42.35169,45.61877
+pair_ref,bg15,wasserstein_mm,ViTESI 3L,scrambled,116,79.39288,77.631,81.24119
+pair_ref,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,116,-35.43064,-37.59644,-33.3727
+pair_ref,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,116,-4.24973,-6.87336,-1.76559
+pair_ref,bg15,wasserstein_mm,ViTESI 6L,mean,116,46.27426,44.22399,48.35459
+pair_ref,bg15,wasserstein_mm,ViTESI 6L,scrambled,116,79.08282,77.32601,80.90804
+pair_ref,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,116,-32.80856,-35.43332,-30.22771
+pair_ref,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,116,-1.93771,-4.63187,0.62115
+pair_ref,bg15,wasserstein_mm,sLORETA,mean,116,54.62152,53.62646,55.68314
+pair_ref,bg15,wasserstein_mm,sLORETA,scrambled,116,79.00077,77.25345,80.87591
+pair_ref,bg15,wasserstein_mm,sLORETA,minus scrambled,116,-24.37925,-25.73338,-23.07771
+pair_ref,bg15,wasserstein_skill,Original DeepSIF,mean,116,0.38192,0.34304,0.41916
+pair_ref,bg15,wasserstein_skill,Original DeepSIF,scrambled,116,-0.0007,-0.01024,0.00903
+pair_ref,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,116,0.38262,0.3432,0.42014
+pair_ref,bg15,wasserstein_skill,ViTESI 3L,mean,116,0.4384,0.41734,0.45968
+pair_ref,bg15,wasserstein_skill,ViTESI 3L,scrambled,116,-0.00571,-0.01172,0.00041
+pair_ref,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,116,0.44411,0.42291,0.46563
+pair_ref,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,116,0.05648,0.0237,0.09065
+pair_ref,bg15,wasserstein_skill,ViTESI 6L,mean,116,0.40772,0.3802,0.43483
+pair_ref,bg15,wasserstein_skill,ViTESI 6L,scrambled,116,-0.00205,-0.00829,0.00416
+pair_ref,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,116,0.40977,0.38107,0.4379
+pair_ref,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,116,0.0258,-0.00739,0.06111
+pair_ref,bg15,wasserstein_skill,sLORETA,mean,116,0.30386,0.29242,0.31541
+pair_ref,bg15,wasserstein_skill,sLORETA,scrambled,116,-0.00043,-0.00392,0.00306
+pair_ref,bg15,wasserstein_skill,sLORETA,minus scrambled,116,0.3043,0.29247,0.31623
+pair_ref,bg15,peak_distance_mm,Original DeepSIF,mean,116,8.35676,5.94365,11.05473
+pair_ref,bg15,peak_distance_mm,Original DeepSIF,scrambled,116,47.50541,42.78174,52.30624
+pair_ref,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,116,-39.14865,-44.53124,-33.71982
+pair_ref,bg15,peak_distance_mm,ViTESI 3L,mean,116,4.64079,3.14707,6.26694
+pair_ref,bg15,peak_distance_mm,ViTESI 3L,scrambled,116,49.01941,44.84363,53.31227
+pair_ref,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,116,-44.37863,-49.08023,-39.79431
+pair_ref,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,116,-3.71597,-6.28626,-1.41447
+pair_ref,bg15,peak_distance_mm,ViTESI 6L,mean,116,6.77348,4.9248,8.77571
+pair_ref,bg15,peak_distance_mm,ViTESI 6L,scrambled,116,46.53872,41.73677,51.29631
+pair_ref,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,116,-39.76524,-45.13998,-34.37848
+pair_ref,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,116,-1.58328,-4.04308,0.71142
+pair_ref,bg15,peak_distance_mm,sLORETA,mean,116,2.32747,1.53906,3.19922
+pair_ref,bg15,peak_distance_mm,sLORETA,scrambled,116,43.48843,38.90519,48.1019
+pair_ref,bg15,peak_distance_mm,sLORETA,minus scrambled,116,-41.16096,-45.76903,-36.54822
+pair_ref,bg15,dispersion_mm,Original DeepSIF,mean,116,17.32685,15.6745,19.09996
+pair_ref,bg15,dispersion_mm,Original DeepSIF,scrambled,116,51.57986,50.09938,53.13089
+pair_ref,bg15,dispersion_mm,Original DeepSIF,minus scrambled,116,-34.25302,-36.55748,-31.97377
+pair_ref,bg15,dispersion_mm,ViTESI 3L,mean,116,16.67268,15.63986,17.75731
+pair_ref,bg15,dispersion_mm,ViTESI 3L,scrambled,116,52.23158,50.76805,53.71584
+pair_ref,bg15,dispersion_mm,ViTESI 3L,minus scrambled,116,-35.55889,-37.29112,-33.82394
+pair_ref,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,116,-0.65416,-2.2157,0.87066
+pair_ref,bg15,dispersion_mm,ViTESI 6L,mean,116,18.04076,16.77194,19.37889
+pair_ref,bg15,dispersion_mm,ViTESI 6L,scrambled,116,51.39206,49.89677,52.93255
+pair_ref,bg15,dispersion_mm,ViTESI 6L,minus scrambled,116,-33.35129,-35.47415,-31.21344
+pair_ref,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,116,0.71392,-0.77423,2.15681
+pair_ref,bg15,dispersion_mm,sLORETA,mean,116,26.64283,26.06905,27.25481
+pair_ref,bg15,dispersion_mm,sLORETA,scrambled,116,51.69797,50.31137,53.10768
+pair_ref,bg15,dispersion_mm,sLORETA,minus scrambled,116,-25.05514,-26.29742,-23.80456
+pair_ref,bg15,energy_chance_surface,,mean,116,0.04034,0.03836,0.04236
+pair_ref,bg15,energy_chance_regions,,mean,116,0.04087,0.03926,0.04251
+single_10,bg15,auc,Original DeepSIF,mean,232,0.99395,0.99253,0.99503
+single_10,bg15,auc,Original DeepSIF,scrambled,232,0.51919,0.5083,0.53037
+single_10,bg15,auc,Original DeepSIF,minus scrambled,232,0.47476,0.46363,0.48573
+single_10,bg15,auc,ViTESI 3L,mean,232,0.98603,0.98184,0.98962
+single_10,bg15,auc,ViTESI 3L,scrambled,232,0.50324,0.49418,0.51231
+single_10,bg15,auc,ViTESI 3L,minus scrambled,232,0.48279,0.47293,0.49238
+single_10,bg15,auc,ViTESI 3L,minus DeepSIF,232,-0.00792,-0.01161,-0.00475
+single_10,bg15,auc,ViTESI 6L,mean,232,0.98208,0.97748,0.98619
+single_10,bg15,auc,ViTESI 6L,scrambled,232,0.50182,0.49269,0.5111
+single_10,bg15,auc,ViTESI 6L,minus scrambled,232,0.48026,0.47023,0.4904
+single_10,bg15,auc,ViTESI 6L,minus DeepSIF,232,-0.01187,-0.01608,-0.0081
+single_10,bg15,auc,sLORETA,mean,232,0.94256,0.93696,0.94802
+single_10,bg15,auc,sLORETA,scrambled,232,0.51942,0.50832,0.53057
+single_10,bg15,auc,sLORETA,minus scrambled,232,0.42315,0.41085,0.43528
+single_10,bg15,auprc,Original DeepSIF,mean,232,0.69665,0.67352,0.7193
+single_10,bg15,auprc,Original DeepSIF,scrambled,232,0.0164,0.01529,0.01762
+single_10,bg15,auprc,Original DeepSIF,minus scrambled,232,0.68024,0.6571,0.7029
+single_10,bg15,auprc,ViTESI 3L,mean,232,0.73051,0.70462,0.75589
+single_10,bg15,auprc,ViTESI 3L,scrambled,232,0.01615,0.01482,0.01774
+single_10,bg15,auprc,ViTESI 3L,minus scrambled,232,0.71437,0.68829,0.73991
+single_10,bg15,auprc,ViTESI 3L,minus DeepSIF,232,0.03387,0.00515,0.06286
+single_10,bg15,auprc,ViTESI 6L,mean,232,0.71953,0.69299,0.74494
+single_10,bg15,auprc,ViTESI 6L,scrambled,232,0.01624,0.01501,0.01762
+single_10,bg15,auprc,ViTESI 6L,minus scrambled,232,0.70329,0.67661,0.72877
+single_10,bg15,auprc,ViTESI 6L,minus DeepSIF,232,0.02289,-0.00725,0.05299
+single_10,bg15,auprc,sLORETA,mean,232,0.44674,0.42721,0.46685
+single_10,bg15,auprc,sLORETA,scrambled,232,0.01825,0.01664,0.02012
+single_10,bg15,auprc,sLORETA,minus scrambled,232,0.42849,0.40889,0.44865
+single_10,bg15,energy_fraction,Original DeepSIF,mean,232,0.44335,0.42922,0.45694
+single_10,bg15,energy_fraction,Original DeepSIF,scrambled,232,0.00988,0.00779,0.01212
+single_10,bg15,energy_fraction,Original DeepSIF,minus scrambled,232,0.43347,0.41903,0.44751
+single_10,bg15,energy_fraction,ViTESI 3L,mean,232,0.55798,0.53569,0.57991
+single_10,bg15,energy_fraction,ViTESI 3L,scrambled,232,0.00905,0.00663,0.01178
+single_10,bg15,energy_fraction,ViTESI 3L,minus scrambled,232,0.54893,0.52632,0.57117
+single_10,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,232,0.11463,0.09052,0.13892
+single_10,bg15,energy_fraction,ViTESI 6L,mean,232,0.56864,0.54586,0.5906
+single_10,bg15,energy_fraction,ViTESI 6L,scrambled,232,0.00902,0.00659,0.01169
+single_10,bg15,energy_fraction,ViTESI 6L,minus scrambled,232,0.55963,0.53657,0.58174
+single_10,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,232,0.12529,0.10053,0.15041
+single_10,bg15,energy_fraction,sLORETA,mean,232,0.13555,0.12971,0.14154
+single_10,bg15,energy_fraction,sLORETA,scrambled,232,0.0123,0.01101,0.01366
+single_10,bg15,energy_fraction,sLORETA,minus scrambled,232,0.12325,0.1175,0.12913
+single_10,bg15,wasserstein_mm,Original DeepSIF,mean,232,44.19218,42.98138,45.45993
+single_10,bg15,wasserstein_mm,Original DeepSIF,scrambled,232,110.07167,108.63005,111.48889
+single_10,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,232,-65.87949,-67.36774,-64.40121
+single_10,bg15,wasserstein_mm,ViTESI 3L,mean,232,48.94574,47.64322,50.39814
+single_10,bg15,wasserstein_mm,ViTESI 3L,scrambled,232,110.55711,109.14278,111.93859
+single_10,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,232,-61.61137,-63.25139,-59.93963
+single_10,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,232,4.75356,3.49098,6.048
+single_10,bg15,wasserstein_mm,ViTESI 6L,mean,232,50.11745,48.7946,51.56614
+single_10,bg15,wasserstein_mm,ViTESI 6L,scrambled,232,110.47296,109.05097,111.86361
+single_10,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,232,-60.35551,-61.92961,-58.71204
+single_10,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,232,5.92527,4.65359,7.20814
+single_10,bg15,wasserstein_mm,sLORETA,mean,232,70.43798,69.46282,71.46578
+single_10,bg15,wasserstein_mm,sLORETA,scrambled,232,110.14811,108.79443,111.51675
+single_10,bg15,wasserstein_mm,sLORETA,minus scrambled,232,-39.71013,-40.91978,-38.49425
+single_10,bg15,wasserstein_skill,Original DeepSIF,mean,232,0.59851,0.5885,0.60833
+single_10,bg15,wasserstein_skill,Original DeepSIF,scrambled,232,-0.00105,-0.00798,0.00601
+single_10,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,232,0.59956,0.58723,0.61175
+single_10,bg15,wasserstein_skill,ViTESI 3L,mean,232,0.55429,0.54267,0.56529
+single_10,bg15,wasserstein_skill,ViTESI 3L,scrambled,232,-0.00565,-0.01205,0.00091
+single_10,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,232,0.55994,0.54659,0.57248
+single_10,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,232,-0.04422,-0.05568,-0.03284
+single_10,bg15,wasserstein_skill,ViTESI 6L,mean,232,0.54453,0.5334,0.55491
+single_10,bg15,wasserstein_skill,ViTESI 6L,scrambled,232,-0.00483,-0.01136,0.00175
+single_10,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,232,0.54937,0.53583,0.56228
+single_10,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,232,-0.05398,-0.06547,-0.04265
+single_10,bg15,wasserstein_skill,sLORETA,mean,232,0.3574,0.34863,0.36613
+single_10,bg15,wasserstein_skill,sLORETA,scrambled,232,-0.00108,-0.00323,0.00118
+single_10,bg15,wasserstein_skill,sLORETA,minus scrambled,232,0.35849,0.34963,0.3671
+single_10,bg15,peak_distance_mm,Original DeepSIF,mean,232,2.1904,1.64632,2.811
+single_10,bg15,peak_distance_mm,Original DeepSIF,scrambled,232,72.20301,68.68724,75.65149
+single_10,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,232,-70.01261,-73.58295,-66.3228
+single_10,bg15,peak_distance_mm,ViTESI 3L,mean,232,1.53286,1.10427,2.02922
+single_10,bg15,peak_distance_mm,ViTESI 3L,scrambled,232,67.34463,63.9968,70.72409
+single_10,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,232,-65.81176,-69.23631,-62.41716
+single_10,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,232,-0.65754,-1.28666,-0.05929
+single_10,bg15,peak_distance_mm,ViTESI 6L,mean,232,1.82668,1.34687,2.38837
+single_10,bg15,peak_distance_mm,ViTESI 6L,scrambled,232,65.99832,62.82724,69.18156
+single_10,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,232,-64.17165,-67.44797,-60.97862
+single_10,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,232,-0.36372,-1.02205,0.25751
+single_10,bg15,peak_distance_mm,sLORETA,mean,232,1.62242,1.29245,1.982
+single_10,bg15,peak_distance_mm,sLORETA,scrambled,232,67.52892,64.33389,70.71648
+single_10,bg15,peak_distance_mm,sLORETA,minus scrambled,232,-65.90649,-69.08006,-62.69403
+single_10,bg15,dispersion_mm,Original DeepSIF,mean,232,14.88579,14.45359,15.33835
+single_10,bg15,dispersion_mm,Original DeepSIF,scrambled,232,75.02551,73.75664,76.28334
+single_10,bg15,dispersion_mm,Original DeepSIF,minus scrambled,232,-60.13972,-61.50834,-58.75288
+single_10,bg15,dispersion_mm,ViTESI 3L,mean,232,13.54431,12.98677,14.16294
+single_10,bg15,dispersion_mm,ViTESI 3L,scrambled,232,75.17745,73.88945,76.45611
+single_10,bg15,dispersion_mm,ViTESI 3L,minus scrambled,232,-61.63314,-63.15761,-60.11558
+single_10,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,232,-1.34147,-1.98157,-0.68218
+single_10,bg15,dispersion_mm,ViTESI 6L,mean,232,13.55283,12.98635,14.19372
+single_10,bg15,dispersion_mm,ViTESI 6L,scrambled,232,74.69677,73.403,75.98902
+single_10,bg15,dispersion_mm,ViTESI 6L,minus scrambled,232,-61.14394,-62.64946,-59.63027
+single_10,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,232,-1.33296,-1.96931,-0.66666
+single_10,bg15,dispersion_mm,sLORETA,mean,232,33.05277,32.59457,33.53477
+single_10,bg15,dispersion_mm,sLORETA,scrambled,232,75.19892,74.12178,76.26612
+single_10,bg15,dispersion_mm,sLORETA,minus scrambled,232,-42.14615,-43.42014,-40.85365
+single_10,bg15,energy_chance_surface,,mean,232,0.00956,0.00923,0.00993
+single_10,bg15,energy_chance_regions,,mean,232,0.01006,0.01006,0.01006
+single_grown,bg15,auc,Original DeepSIF,mean,232,0.99427,0.99376,0.99473
+single_grown,bg15,auc,Original DeepSIF,scrambled,232,0.51043,0.50349,0.51722
+single_grown,bg15,auc,Original DeepSIF,minus scrambled,232,0.48384,0.47703,0.49076
+single_grown,bg15,auc,ViTESI 3L,mean,232,0.97822,0.97457,0.98153
+single_grown,bg15,auc,ViTESI 3L,scrambled,232,0.50683,0.50064,0.51322
+single_grown,bg15,auc,ViTESI 3L,minus scrambled,232,0.47139,0.46431,0.4782
+single_grown,bg15,auc,ViTESI 3L,minus DeepSIF,232,-0.01605,-0.01977,-0.01264
+single_grown,bg15,auc,ViTESI 6L,mean,232,0.97501,0.9714,0.97829
+single_grown,bg15,auc,ViTESI 6L,scrambled,232,0.50081,0.49477,0.507
+single_grown,bg15,auc,ViTESI 6L,minus scrambled,232,0.4742,0.46712,0.48107
+single_grown,bg15,auc,ViTESI 6L,minus DeepSIF,232,-0.01925,-0.02296,-0.01592
+single_grown,bg15,auc,sLORETA,mean,232,0.91739,0.91232,0.92243
+single_grown,bg15,auc,sLORETA,scrambled,232,0.5144,0.5065,0.52218
+single_grown,bg15,auc,sLORETA,minus scrambled,232,0.40299,0.39394,0.41229
+single_grown,bg15,auprc,Original DeepSIF,mean,232,0.80358,0.79151,0.81523
+single_grown,bg15,auprc,Original DeepSIF,scrambled,232,0.02739,0.02614,0.02871
+single_grown,bg15,auprc,Original DeepSIF,minus scrambled,232,0.77619,0.76407,0.78785
+single_grown,bg15,auprc,ViTESI 3L,mean,232,0.71541,0.69714,0.73308
+single_grown,bg15,auprc,ViTESI 3L,scrambled,232,0.02744,0.02602,0.029
+single_grown,bg15,auprc,ViTESI 3L,minus scrambled,232,0.68797,0.67001,0.70546
+single_grown,bg15,auprc,ViTESI 3L,minus DeepSIF,232,-0.08817,-0.10797,-0.06826
+single_grown,bg15,auprc,ViTESI 6L,mean,232,0.71333,0.69529,0.73091
+single_grown,bg15,auprc,ViTESI 6L,scrambled,232,0.0273,0.026,0.02871
+single_grown,bg15,auprc,ViTESI 6L,minus scrambled,232,0.68603,0.66819,0.70325
+single_grown,bg15,auprc,ViTESI 6L,minus DeepSIF,232,-0.09025,-0.11093,-0.07062
+single_grown,bg15,auprc,sLORETA,mean,232,0.42553,0.41003,0.44147
+single_grown,bg15,auprc,sLORETA,scrambled,232,0.02839,0.02706,0.02981
+single_grown,bg15,auprc,sLORETA,minus scrambled,232,0.39713,0.38164,0.41313
+single_grown,bg15,energy_fraction,Original DeepSIF,mean,232,0.66583,0.65436,0.67712
+single_grown,bg15,energy_fraction,Original DeepSIF,scrambled,232,0.02218,0.01915,0.02544
+single_grown,bg15,energy_fraction,Original DeepSIF,minus scrambled,232,0.64365,0.63196,0.65499
+single_grown,bg15,energy_fraction,ViTESI 3L,mean,232,0.64899,0.63137,0.6667
+single_grown,bg15,energy_fraction,ViTESI 3L,scrambled,232,0.02087,0.01753,0.02452
+single_grown,bg15,energy_fraction,ViTESI 3L,minus scrambled,232,0.62812,0.61054,0.64584
+single_grown,bg15,energy_fraction,ViTESI 3L,minus DeepSIF,232,-0.01684,-0.03531,0.00147
+single_grown,bg15,energy_fraction,ViTESI 6L,mean,232,0.67052,0.65431,0.68654
+single_grown,bg15,energy_fraction,ViTESI 6L,scrambled,232,0.02124,0.01778,0.02503
+single_grown,bg15,energy_fraction,ViTESI 6L,minus scrambled,232,0.64927,0.63325,0.66506
+single_grown,bg15,energy_fraction,ViTESI 6L,minus DeepSIF,232,0.00468,-0.01362,0.02246
+single_grown,bg15,energy_fraction,sLORETA,mean,232,0.19617,0.18911,0.20368
+single_grown,bg15,energy_fraction,sLORETA,scrambled,232,0.02273,0.02122,0.02435
+single_grown,bg15,energy_fraction,sLORETA,minus scrambled,232,0.17343,0.16671,0.18045
+single_grown,bg15,wasserstein_mm,Original DeepSIF,mean,232,35.04781,34.04652,36.09576
+single_grown,bg15,wasserstein_mm,Original DeepSIF,scrambled,232,105.06038,103.61793,106.44282
+single_grown,bg15,wasserstein_mm,Original DeepSIF,minus scrambled,232,-70.01258,-71.31859,-68.69521
+single_grown,bg15,wasserstein_mm,ViTESI 3L,mean,232,41.60139,40.52566,42.74389
+single_grown,bg15,wasserstein_mm,ViTESI 3L,scrambled,232,105.4946,104.19529,106.75704
+single_grown,bg15,wasserstein_mm,ViTESI 3L,minus scrambled,232,-63.89321,-65.36587,-62.37018
+single_grown,bg15,wasserstein_mm,ViTESI 3L,minus DeepSIF,232,6.55358,5.36403,7.78065
+single_grown,bg15,wasserstein_mm,ViTESI 6L,mean,232,41.77122,40.65251,42.98194
+single_grown,bg15,wasserstein_mm,ViTESI 6L,scrambled,232,105.45044,104.11804,106.7396
+single_grown,bg15,wasserstein_mm,ViTESI 6L,minus scrambled,232,-63.67923,-65.14112,-62.16189
+single_grown,bg15,wasserstein_mm,ViTESI 6L,minus DeepSIF,232,6.72341,5.48428,8.02232
+single_grown,bg15,wasserstein_mm,sLORETA,mean,232,66.35719,65.5084,67.25868
+single_grown,bg15,wasserstein_mm,sLORETA,scrambled,232,105.00771,103.70088,106.33757
+single_grown,bg15,wasserstein_mm,sLORETA,minus scrambled,232,-38.65051,-39.7253,-37.56806
+single_grown,bg15,wasserstein_skill,Original DeepSIF,mean,232,0.66666,0.65788,0.67513
+single_grown,bg15,wasserstein_skill,Original DeepSIF,scrambled,232,-0.0027,-0.01024,0.00492
+single_grown,bg15,wasserstein_skill,Original DeepSIF,minus scrambled,232,0.66937,0.65829,0.68014
+single_grown,bg15,wasserstein_skill,ViTESI 3L,mean,232,0.60217,0.59184,0.61222
+single_grown,bg15,wasserstein_skill,ViTESI 3L,scrambled,232,-0.00737,-0.01364,-0.00091
+single_grown,bg15,wasserstein_skill,ViTESI 3L,minus scrambled,232,0.60954,0.59732,0.62099
+single_grown,bg15,wasserstein_skill,ViTESI 3L,minus DeepSIF,232,-0.0645,-0.07616,-0.0531
+single_grown,bg15,wasserstein_skill,ViTESI 6L,mean,232,0.60145,0.59153,0.61082
+single_grown,bg15,wasserstein_skill,ViTESI 6L,scrambled,232,-0.00692,-0.0134,-0.00031
+single_grown,bg15,wasserstein_skill,ViTESI 6L,minus scrambled,232,0.60837,0.59605,0.62018
+single_grown,bg15,wasserstein_skill,ViTESI 6L,minus DeepSIF,232,-0.06521,-0.07725,-0.05342
+single_grown,bg15,wasserstein_skill,sLORETA,mean,232,0.36476,0.3569,0.37245
+single_grown,bg15,wasserstein_skill,sLORETA,scrambled,232,-0.00147,-0.00363,0.00079
+single_grown,bg15,wasserstein_skill,sLORETA,minus scrambled,232,0.36623,0.35827,0.37392
+single_grown,bg15,peak_distance_mm,Original DeepSIF,mean,232,0.65236,0.46551,0.86064
+single_grown,bg15,peak_distance_mm,Original DeepSIF,scrambled,232,67.34651,64.19729,70.51764
+single_grown,bg15,peak_distance_mm,Original DeepSIF,minus scrambled,232,-66.69415,-69.86472,-63.53452
+single_grown,bg15,peak_distance_mm,ViTESI 3L,mean,232,0.92308,0.68578,1.18048
+single_grown,bg15,peak_distance_mm,ViTESI 3L,scrambled,232,63.98199,61.01691,66.936
+single_grown,bg15,peak_distance_mm,ViTESI 3L,minus scrambled,232,-63.05891,-66.04478,-60.04198
+single_grown,bg15,peak_distance_mm,ViTESI 3L,minus DeepSIF,232,0.27072,-0.0399,0.5846
+single_grown,bg15,peak_distance_mm,ViTESI 6L,mean,232,0.7509,0.51275,1.02208
+single_grown,bg15,peak_distance_mm,ViTESI 6L,scrambled,232,63.26804,60.22724,66.25139
+single_grown,bg15,peak_distance_mm,ViTESI 6L,minus scrambled,232,-62.51715,-65.52836,-59.43833
+single_grown,bg15,peak_distance_mm,ViTESI 6L,minus DeepSIF,232,0.09854,-0.2138,0.42383
+single_grown,bg15,peak_distance_mm,sLORETA,mean,232,1.63119,1.37817,1.8924
+single_grown,bg15,peak_distance_mm,sLORETA,scrambled,232,62.08252,59.42439,64.77817
+single_grown,bg15,peak_distance_mm,sLORETA,minus scrambled,232,-60.45133,-63.18164,-57.78296
+single_grown,bg15,dispersion_mm,Original DeepSIF,mean,232,10.48598,10.19563,10.79252
+single_grown,bg15,dispersion_mm,Original DeepSIF,scrambled,232,70.07292,68.87255,71.25298
+single_grown,bg15,dispersion_mm,Original DeepSIF,minus scrambled,232,-59.58693,-60.77611,-58.38297
+single_grown,bg15,dispersion_mm,ViTESI 3L,mean,232,11.27944,10.91472,11.68219
+single_grown,bg15,dispersion_mm,ViTESI 3L,scrambled,232,70.33147,69.15011,71.48508
+single_grown,bg15,dispersion_mm,ViTESI 3L,minus scrambled,232,-59.05203,-60.30918,-57.77162
+single_grown,bg15,dispersion_mm,ViTESI 3L,minus DeepSIF,232,0.79346,0.32093,1.28703
+single_grown,bg15,dispersion_mm,ViTESI 6L,mean,232,10.85096,10.51029,11.20841
+single_grown,bg15,dispersion_mm,ViTESI 6L,scrambled,232,70.01527,68.8403,71.16063
+single_grown,bg15,dispersion_mm,ViTESI 6L,minus scrambled,232,-59.16431,-60.38893,-57.91418
+single_grown,bg15,dispersion_mm,ViTESI 6L,minus DeepSIF,232,0.36498,-0.07994,0.82552
+single_grown,bg15,dispersion_mm,sLORETA,mean,232,30.49143,30.106,30.90217
+single_grown,bg15,dispersion_mm,sLORETA,scrambled,232,70.10881,69.10435,71.10329
+single_grown,bg15,dispersion_mm,sLORETA,minus scrambled,232,-39.61738,-40.72976,-38.46868
+single_grown,bg15,energy_chance_surface,,mean,232,0.02036,0.01962,0.02115
+single_grown,bg15,energy_chance_regions,,mean,232,0.02051,0.02004,0.02098

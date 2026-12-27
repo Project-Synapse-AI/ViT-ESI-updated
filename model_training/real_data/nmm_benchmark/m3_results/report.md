@@ -148,7 +148,95 @@ Where only one peak is found, a spike can be missed because of the timing rule a
 
 These follow the evaluation protocol of 17 December 2026. They carry **no margin and no claim**. That protocol lists symmetric distance as a secondary result; here it is one of our two tests, because the margins fixed on 23 December use it. Definitions are in `agreed_measures.py`.
 
-Not computed yet. They come from the saved maps and do not change anything above.
+Single spikes, grown patches, 15 dB background, at the largest EEG peak. Brackets are 95% bootstrap intervals over foci.
+
+| Measure | ViTESI 6L | ViTESI 3L | DeepSIF | sLORETA |
+|---|---:|---:|---:|---:|
+| AUC | 0.975 [0.971, 0.978] | 0.978 [0.975, 0.982] | 0.994 [0.994, 0.995] | 0.917 [0.912, 0.922] |
+| AUPRC | 0.713 [0.695, 0.731] | 0.715 [0.697, 0.733] | 0.804 [0.792, 0.815] | 0.426 [0.410, 0.441] |
+| Energy inside the truth, % | 67.1 [65.4, 68.7] | 64.9 [63.1, 66.7] | 66.6 [65.4, 67.7] | 19.6 [18.9, 20.4] |
+| Wasserstein, mm | 41.8 [40.7, 43.0] | 41.6 [40.5, 42.7] | 35.0 [34.0, 36.1] | 66.4 [65.5, 67.3] |
+| Wasserstein skill | 0.601 [0.592, 0.611] | 0.602 [0.592, 0.612] | 0.667 [0.658, 0.675] | 0.365 [0.357, 0.372] |
+| Peak distance, mm | 0.75 [0.51, 1.02] | 0.92 [0.69, 1.18] | 0.65 [0.47, 0.86] | 1.63 [1.38, 1.89] |
+| Dispersion, mm | 10.9 [10.5, 11.2] | 11.3 [10.9, 11.7] | 10.5 [10.2, 10.8] | 30.5 [30.1, 30.9] |
+
+| ViTESI minus DeepSIF | ViTESI 6L | ViTESI 3L |
+|---|---:|---:|
+| AUC | −0.019 [−0.023, −0.016] | −0.016 [−0.020, −0.013] |
+| AUPRC | −0.090 [−0.111, −0.071] | −0.088 [−0.108, −0.068] |
+| Energy inside the truth, % | +0.5 [−1.4, +2.2] | −1.7 [−3.5, +0.1] |
+| Wasserstein, mm | +6.7 [+5.5, +8.0] | +6.6 [+5.4, +7.8] |
+| Wasserstein skill | −0.065 [−0.077, −0.053] | −0.065 [−0.076, −0.053] |
+| Peak distance, mm | +0.10 [−0.21, +0.42] | +0.27 [−0.04, +0.58] |
+| Dispersion, mm | +0.4 [−0.1, +0.8] | +0.8 [+0.3, +1.3] |
+
+| Scrambled map (chance) | ViTESI 6L | ViTESI 3L | DeepSIF | sLORETA |
+|---|---:|---:|---:|---:|
+| AUC | 0.501 [0.495, 0.507] | 0.507 [0.501, 0.513] | 0.510 [0.503, 0.517] | 0.514 [0.506, 0.522] |
+| AUPRC | 0.027 [0.026, 0.029] | 0.027 [0.026, 0.029] | 0.027 [0.026, 0.029] | 0.028 [0.027, 0.030] |
+| Energy inside the truth, % | 2.1 [1.8, 2.5] | 2.1 [1.8, 2.5] | 2.2 [1.9, 2.5] | 2.3 [2.1, 2.4] |
+| Wasserstein, mm | 105.5 [104.1, 106.7] | 105.5 [104.2, 106.8] | 105.1 [103.6, 106.4] | 105.0 [103.7, 106.3] |
+| Wasserstein skill | −0.007 [−0.013, −0.000] | −0.007 [−0.014, −0.001] | −0.003 [−0.010, 0.005] | −0.001 [−0.004, 0.001] |
+| Peak distance, mm | 63.27 [60.23, 66.25] | 63.98 [61.02, 66.94] | 67.35 [64.20, 70.52] | 62.08 [59.42, 64.78] |
+| Dispersion, mm | 70.0 [68.8, 71.2] | 70.3 [69.2, 71.5] | 70.1 [68.9, 71.3] | 70.1 [69.1, 71.1] |
+
+Chance for energy: the truth covers 2.0% of the cortical surface and 2.1% of the regions. Wasserstein skill is 1 for a perfect map and 0 for a flat one. It depends a little on how neighbouring regions are defined (up to .05 on test maps), so differences of a few hundredths should not be read as real. The atlas does not connect the hemispheres, so we link regions that are each other's nearest on the other side (39 links). Do not compare our Wasserstein distance or skill with other reports unless they cross between hemispheres the same way.
+
+Two spikes at 0 ms, against both patches. Staggered pairs are left out here, because one frame cannot show both spikes.
+
+**0 ms, equal**
+
+| Measure | ViTESI 6L | ViTESI 3L | DeepSIF | sLORETA |
+|---|---:|---:|---:|---:|
+| AUC | 0.892 [0.873, 0.909] | 0.917 [0.902, 0.930] | 0.886 [0.869, 0.902] | 0.853 [0.845, 0.862] |
+| Energy inside the truth, % | 39.1 [35.6, 42.5] | 42.3 [39.3, 45.3] | 43.5 [39.4, 47.6] | 21.3 [20.3, 22.2] |
+| Wasserstein skill | 0.408 [0.380, 0.435] | 0.438 [0.417, 0.460] | 0.382 [0.343, 0.419] | 0.304 [0.292, 0.315] |
+| Peak distance, mm | 6.77 [4.92, 8.78] | 4.64 [3.15, 6.27] | 8.36 [5.94, 11.05] | 2.33 [1.54, 3.20] |
+| Dispersion, mm | 18.0 [16.8, 19.4] | 16.7 [15.6, 17.8] | 17.3 [15.7, 19.1] | 26.6 [26.1, 27.3] |
+
+| ViTESI minus DeepSIF | ViTESI 6L | ViTESI 3L |
+|---|---:|---:|
+| AUC | +0.006 [−0.015, +0.026] | +0.031 [+0.013, +0.048] |
+| Energy inside the truth, % | −4.4 [−8.2, −0.6] | −1.2 [−5.1, +2.8] |
+| Wasserstein skill | +0.026 [−0.007, +0.061] | +0.056 [+0.024, +0.091] |
+| Peak distance, mm | −1.58 [−4.04, +0.71] | −3.72 [−6.29, −1.41] |
+| Dispersion, mm | +0.7 [−0.8, +2.2] | −0.7 [−2.2, +0.9] |
+
+**0 ms, native amplitude**
+
+| Measure | ViTESI 6L | ViTESI 3L | DeepSIF | sLORETA |
+|---|---:|---:|---:|---:|
+| AUC | 0.849 [0.831, 0.868] | 0.860 [0.840, 0.879] | 0.828 [0.809, 0.847] | 0.816 [0.802, 0.830] |
+| Energy inside the truth, % | 54.8 [51.0, 58.6] | 55.0 [51.4, 58.6] | 58.9 [55.3, 62.4] | 22.2 [21.1, 23.3] |
+| Wasserstein skill | 0.380 [0.351, 0.409] | 0.381 [0.352, 0.410] | 0.351 [0.311, 0.391] | 0.273 [0.254, 0.291] |
+| Peak distance, mm | 3.05 [1.97, 4.21] | 2.67 [1.75, 3.66] | 3.98 [2.40, 5.83] | 1.53 [0.92, 2.21] |
+| Dispersion, mm | 13.3 [12.3, 14.3] | 12.7 [11.8, 13.7] | 12.2 [11.0, 13.5] | 26.5 [25.9, 27.1] |
+
+| ViTESI minus DeepSIF | ViTESI 6L | ViTESI 3L |
+|---|---:|---:|
+| AUC | +0.022 [+0.002, +0.041] | +0.032 [+0.013, +0.051] |
+| Energy inside the truth, % | −4.1 [−8.0, −0.3] | −4.0 [−7.8, −0.0] |
+| Wasserstein skill | +0.029 [+0.003, +0.056] | +0.030 [+0.005, +0.055] |
+| Peak distance, mm | −0.93 [−2.68, +0.64] | −1.32 [−3.06, +0.24] |
+| Dispersion, mm | +1.1 [−0.1, +2.2] | +0.5 [−0.8, +1.7] |
+
+**0 ms, 10-region patches**
+
+| Measure | ViTESI 6L | ViTESI 3L | DeepSIF | sLORETA |
+|---|---:|---:|---:|---:|
+| AUC | 0.890 [0.869, 0.910] | 0.914 [0.896, 0.931] | 0.890 [0.872, 0.907] | 0.887 [0.876, 0.897] |
+| Energy inside the truth, % | 25.2 [22.2, 28.2] | 29.9 [26.7, 33.1] | 25.1 [22.3, 27.9] | 14.6 [14.0, 15.3] |
+| Wasserstein skill | 0.373 [0.348, 0.397] | 0.402 [0.380, 0.424] | 0.345 [0.314, 0.376] | 0.306 [0.294, 0.318] |
+| Peak distance, mm | 9.86 [7.83, 11.99] | 8.04 [6.14, 10.13] | 14.84 [11.76, 18.01] | 3.16 [2.20, 4.14] |
+| Dispersion, mm | 23.0 [21.6, 24.5] | 20.6 [19.3, 21.9] | 23.1 [21.1, 25.1] | 29.4 [28.8, 29.9] |
+
+| ViTESI minus DeepSIF | ViTESI 6L | ViTESI 3L |
+|---|---:|---:|
+| AUC | +0.000 [−0.021, +0.020] | +0.024 [+0.005, +0.043] |
+| Energy inside the truth, % | +0.1 [−2.8, +3.0] | +4.8 [+1.4, +8.1] |
+| Wasserstein skill | +0.028 [+0.001, +0.055] | +0.057 [+0.030, +0.085] |
+| Peak distance, mm | −4.98 [−8.16, −1.91] | −6.80 [−10.26, −3.48] |
+| Dispersion, mm | −0.1 [−1.9, +1.6] | −2.5 [−4.3, −0.7] |
 
 ## Limits
 

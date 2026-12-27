@@ -4,10 +4,13 @@
 
 `main` covers the cells in the report (15 dB background) and `all` every input. Finished chunks are kept, so the same
 command continues after an interruption, and `all` reuses what `main` computed. Definitions are in agreed_measures.py.
+
+The truths are built once in the main process. Workers get plain arrays, so they do not load PyTorch (about 2 GB each).
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
+import os
 from pathlib import Path
 import time
 
@@ -18,7 +21,6 @@ from threadpoolctl import threadpool_limits
 
 from model_training.real_data.agreed_measures import Transport, bootstrap, quick_measures, region_graph, surface_share
 from model_training.real_data.ictal_evaluator import sha256
-from model_training.real_data.nmm_benchmark import ROOT, adjacency_matrix, shrink
 
 KEYS = ["sample_id", "condition", "background", "snr_db", "model"]
 SCRAMBLE_SEED = 20261222  # The scorer's shuffled-label permutation, so both nulls match.
@@ -27,42 +29,46 @@ MEASURES = ["auc", "auprc", "energy_fraction", "wasserstein_mm", "wasserstein_sk
 _state = {}
 
 
-def setup(cases, distances_path):
-    if not _state:
-        manifest = json.loads((cases / "manifest.json").read_bytes())
-        distances, adjacency = loadmat(distances_path)["raw_dis_matrix"], adjacency_matrix()
-        cortex = loadmat(ROOT / "anatomy/fs_cortex_20k.mat")
-        region_of = loadmat(ROOT / "anatomy/fs_cortex_20k_region_mapping.mat")["rm"].ravel().astype(int)
-        _state.update(manifest=manifest, cases={c["sample_id"]: c for c in manifest["cases"]}, distances=distances, adjacency=adjacency,
-                      share=surface_share(cortex["pos"], cortex["tri"].astype(int) - int(cortex["tri"].min()), region_of - region_of.min()),
-                      move=Transport(region_graph(adjacency, distances)), flat={},
-                      order=np.random.RandomState(SCRAMBLE_SEED).permutation(994))
-    return _state
+def prepare(manifest, distances_path):
+    """Everything the workers need, as plain arrays."""
+    from model_training.real_data.nmm_benchmark import ROOT, adjacency_matrix, shrink  # loads PyTorch
+
+    distances, adjacency = loadmat(distances_path)["raw_dis_matrix"], adjacency_matrix()
+    cortex = loadmat(ROOT / "anatomy/fs_cortex_20k.mat")
+    region_of = loadmat(ROOT / "anatomy/fs_cortex_20k_region_mapping.mat")["rm"].ravel().astype(int)
+    truths = {}
+    for case in manifest["cases"]:
+        for condition, rule in manifest["conditions"].items():
+            if rule["n"] == len(case["foci"]):
+                truths[case["sample_id"], condition] = truth_of(manifest, case, rule, lambda patch: shrink(patch, adjacency, distances))
+    return dict(truths=truths, distances=distances, graph=region_graph(adjacency, distances),
+                share=surface_share(cortex["pos"], cortex["tri"].astype(int) - int(cortex["tri"].min()), region_of - region_of.min()))
 
 
-def truth_of(s, sample_id, condition):
+def truth_of(manifest, case, rule, shrink):
     """Union of the patches, built from the manifest exactly as Benchmark.case does."""
-    case, patches = s["cases"][sample_id], []
-    for center in case["foci"]:
-        patch = s["manifest"]["units"][str(center)]["patches"][case["replicate"]]
-        patches.append(shrink(patch, s["adjacency"], s["distances"]) if s["manifest"]["conditions"][condition]["size"] == "ten" else patch)
-    return np.unique(np.concatenate(patches))
+    patches = [manifest["units"][str(center)]["patches"][case["replicate"]] for center in case["foci"]]
+    return np.unique(np.concatenate([shrink(p) if rule["size"] == "ten" else p for p in patches]))
+
+
+def start_worker(shared):
+    _state.update(shared, move=Transport(shared["graph"]), flat={}, order=np.random.RandomState(SCRAMBLE_SEED).permutation(994))
 
 
 def measure_chunk(job):
-    maps_path, background, out, cases, distances_path, deadline = job
+    maps_path, background, out, deadline = job
     if out.exists():
         return out
     if deadline and time.time() > deadline:
         return None
-    s = setup(cases, distances_path)
+    s = _state
     saved = np.load(maps_path)
     rows = []
     with threadpool_limits(1):
         for x, owner in zip(saved["maps"], saved["owners"]):
             if owner[2] != background:
                 continue
-            truth = truth_of(s, owner[0], owner[1])
+            truth = s["truths"][owner[0], owner[1]]
             key = tuple(truth)
             if key not in s["flat"]:
                 s["flat"][key] = s["move"](np.ones(994), truth)
@@ -121,8 +127,9 @@ def main():
     folder = args.scores / f"measures-parts-{code[:6]}{code[64:70]}"
     folder.mkdir(exist_ok=True)
     backgrounds = ["bg15"] if args.cells == "main" else list(manifest["background_db"])
-    jobs = [(parts / name, b, folder / f"{name.split('.')[0]}-{b}.pkl", args.cases, distances_path, deadline) for b in backgrounds for name in record["maps"]]
-    with ProcessPoolExecutor(WORKERS) as pool:
+    jobs = [(parts / name, b, folder / f"{name.split('.')[0]}-{b}.pkl", deadline) for b in backgrounds for name in record["maps"]]
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"  # for the workers: they use one thread, and buffers for 16 cost 1 GB each
+    with ProcessPoolExecutor(WORKERS, initializer=start_worker, initargs=(prepare(manifest, distances_path),)) as pool:
         done = list(pool.map(measure_chunk, jobs))
     if None in done:
         print(f"Time is up with {sum(d is not None for d in done)} of {len(jobs)} chunks finished. Run the same command again.")

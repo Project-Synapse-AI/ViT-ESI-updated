@@ -28,6 +28,26 @@ Single spikes on grown patches, 15 dB background, largest EEG peak, mean over fo
 
 ![Recall gap](m3_results/recall_gap.png)
 
+## Agreed secondary measures
+
+From the 17 December protocol. They carry **no margin and no claim**, and do not change the result above. Same inputs as the first table, 95% bootstrap intervals over foci.
+
+| Measure | ViTESI 6L | DeepSIF | 6L minus DeepSIF |
+|---|---:|---:|---:|
+| AUC | 0.975 | 0.994 | −0.019 [−0.023, −0.016] |
+| Wasserstein distance, mm | 41.8 | 35.0 | +6.7 [+5.5, +8.0] |
+| Wasserstein skill | 0.601 | 0.667 | −0.065 [−0.077, −0.053] |
+| Energy inside the truth, % | 67.1 | 66.6 | +0.5 [−1.4, +2.2] |
+| Peak distance, mm | 0.75 | 0.65 | +0.10 [−0.21, +0.42] |
+| Dispersion, mm | 10.9 | 10.5 | +0.4 [−0.1, +0.8] |
+
+- **DeepSIF is better on AUC and Wasserstein.** The skill gap is only a little larger than the .05 that the choice of neighbouring regions can cause, so read it with care.
+- **No clear difference** in energy inside the truth, peak distance or dispersion. Both models put the strongest region in or very near the true patch. That does not show the two are equal, because no margin was set for these.
+- Scrambled maps give chance values: AUC about .50, energy 2.1% and skill about 0.
+- Our Wasserstein distance links the two hemispheres with 39 region pairs. Do not compare it with other reports unless they cross between hemispheres the same way.
+
+3L, sLORETA and pairs at 0 ms are in the [full report](m3_results/report.md#agreed-secondary-measures). Computed from the maps saved during scoring, without running a model again.
+
 ## What each model was trained on
 
 This limits what the comparison shows. It does not change the result above.
