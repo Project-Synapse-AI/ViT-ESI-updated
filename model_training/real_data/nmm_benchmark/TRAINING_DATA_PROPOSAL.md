@@ -1,6 +1,6 @@
-# Neural mass model training data · PROPOSED, NOT APPROVED
+# Neural mass model training data · GENERATION APPROVED, TRAINING NOT YET
 
-Written on 27 December 2026. No cloud job has been submitted. The foci are drawn and the job is prepared locally. It needs Dasun's approval of the size and the spending cap, and the training needs its own approval.
+Written on 27 December 2026. Dasun approved generating the full version the same day: 392 foci, condition 0, five rounds, USD 35 in total. Training needs its own approval.
 
 **Question it would answer:** does ViTESI get closer to DeepSIF when it is trained on the same kind of simulation? M3 could not tell, because ViTESI was trained on SEREEGA and DeepSIF on neural mass model data.
 
@@ -35,7 +35,7 @@ Based on M3 averages: 22.4 clips and 9.25 usable windows per focus, USD 0.057 of
 - **80 test foci give an estimate, not a verdict.** M3 scored 232 foci and still left the average precision margin undecided.
 - "Usable" follows the strict benchmark rule: one isolated spike, well inside the window. Training could accept more, but that would be a new rule to agree on.
 
-## Rounds, if approved
+## Rounds
 
 The foci are drawn in [`train_foci.json`](../nmm_pilot/train_foci.json) by `train_foci.py`, with a fixed seed and M4 first. Tasks 0 to 49 are the smallest version. Every task belongs to one of the three splits, spread evenly, so stopping early leaves some of each.
 
@@ -49,7 +49,7 @@ The foci are drawn in [`train_foci.json`](../nmm_pilot/train_foci.json) by `trai
 
 The last column assumes every task in that round hits its 3.5 h limit and earlier rounds cost what M3 tasks did (USD 0.24 per task, rounded up). Before each round, the real cost so far replaces that estimate, and a round that no longer fits is made smaller.
 
-**Recommendation:** the smallest version, and only if someone will work on the training in January. It is enough to see whether the training data matters. If nobody has time for that, let the credits go.
+The draft recommended the smallest version, and only if someone can do the training in January. The full version was chosen.
 
 ## What the training would need
 
@@ -85,6 +85,6 @@ Generation uses CPUs only, so it does not strictly need Google Cloud. Running it
 
 ## Decisions needed
 
-1. Generate or not, which size, and the spending cap.
+1. ~~Generate or not, which size, and the spending cap.~~ Full version, USD 35.
 2. Who builds the loader and runs the training in January.
-3. The 10 mm rule and the number of M4 foci.
+3. ~~The 10 mm rule and the number of M4 foci.~~ 10 mm and 120 foci, as drawn.
