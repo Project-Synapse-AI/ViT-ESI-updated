@@ -26,7 +26,7 @@ All start from the finished A4 6L weights (`532cbeee`, SEREEGA, no flips). This 
 | | |
 |---|---|
 | Training | 30 epochs of 6,000 cases, batch 8, Adam at a constant .0001, cosine loss, fresh optimiser. The rate is a tenth of A4's. **It has not been tested, and nobody here has fine-tuned before.** No other rate will be tried under this plan |
-| Sign flips | **Off in all four runs.** 6L with flips trained badly at .001 and in every short check after it. Flips would also be a second change next to the data |
+| Sign flips | **Off in all four runs.** 6L with flips trained badly at .001, and none of the short checks after it gave a healthy start. Flips would also be a second change next to the data |
 | NMM cases | Half with one source, half with two (0 to 200 ms apart, the second at 50 to 100% scalp strength) |
 | Noise | 5, 10, 15 or 20 dB, equally often. SEREEGA control: 5 dB, as before |
 | Background | None, 15 dB or 5 dB, equally often |
