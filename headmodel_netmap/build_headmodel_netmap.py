@@ -103,8 +103,8 @@ def register_profile(repo, n, leadfield, electrodes):
     path = scripts / "check_config_185.py"
     start = next(x for x in path.read_text(encoding="utf-8").splitlines(True) if x.startswith("EXPECTED_MD5 = {"))
     replace_once(path, start, start + line)
-    replace_once(scripts / "package_results_185.py", 'channel_note={"75":', f'channel_note={{"{key}": "= the {n} sensors of the 256-sensor '
-                 f'HydroCel net mapped from the standard {n}-electrode net, in the order of that net", "75":')
+    replace_once(scripts / "package_results_185.py", 'channel_note={', f'channel_note={{"{key}": "= the {n} sensors of the 256-sensor '
+                 f'HydroCel net mapped from the standard {n}-electrode net, in the order of that net", ')
 
 
 def main():
