@@ -1,8 +1,9 @@
 """Checks of the NMM training data. Uses the built library, so run `nmm_training build` first.
 
-    NMM_LIBRARY=DIR python -m unittest model_training.real_data.test_nmm_training
+    NMM_LIBRARY=DIR SEREEGA_FOLDER=.../simu/train8k_s0 python -m unittest model_training.real_data.test_nmm_training
 """
 from collections import Counter
+from copy import copy
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ from torch.utils.data import DataLoader
 from model_training.real_data import nmm_training as t
 from model_training.real_data.nmm_benchmark import CONDITIONS, ROOT, Benchmark, adjacency_matrix
 
-LIBRARY = os.environ.get("NMM_LIBRARY")
+LIBRARY, SEREEGA = os.environ.get("NMM_LIBRARY"), os.environ.get("SEREEGA_FOLDER")
 
 
 def reserved_foci():
@@ -164,6 +165,26 @@ class Data(unittest.TestCase):
         self.assertTrue(torch.equal(one[0], many[0]) and torch.equal(one[1], many[1]))
         self.assertFalse(torch.equal(one[0], one[1]))
         self.assertFalse(torch.equal(t.TrainingCases(self.train, 0)[0][0], t.TrainingCases(self.train, 1)[0][0]))
+
+
+@unittest.skipUnless(SEREEGA, "Set SEREEGA_FOLDER")
+class Control(unittest.TestCase):
+    def test_original_training_cases_only_repeatable_and_flipped_together(self):
+        from model_training.real_data.finetune_nmm import SereegaCases
+
+        plain = SereegaCases(SEREEGA, 0)
+        flipped = copy(plain)
+        flipped.flips = True
+        self.assertEqual((len(plain), len(set(plain.indices))), (6000, 6000))
+        turned = 0
+        for k in range(5990, 6030):  # across an epoch border
+            (a, b), (c, d) = plain[k], flipped[k]
+            self.assertTrue(torch.equal(a, plain[k][0]))
+            self.assertEqual((a.shape, b.shape, a.dtype), ((75, 500), (994, 500), torch.float32))
+            sign = 1 if torch.equal(a, c) else -1
+            self.assertTrue(torch.equal(a, sign * c) and torch.equal(b, sign * d))
+            turned += sign < 0
+        self.assertTrue(8 <= turned <= 32)
 
 
 if __name__ == "__main__":

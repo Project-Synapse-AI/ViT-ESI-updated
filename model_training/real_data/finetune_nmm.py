@@ -19,11 +19,11 @@ import pytorch_lightning as pl
 from pytorch_lightning.callbacks import ModelCheckpoint
 from threadpoolctl import threadpool_limits
 import torch
-from torch.utils.data import DataLoader, RandomSampler, Subset, random_split
+from torch.utils.data import DataLoader, Dataset, Subset, random_split
 
 from model_training.models.vit import EEGViTpl
 from model_training.real_data.ictal_evaluator import sha256
-from model_training.real_data.nmm_training import ROOT, Epochs, Library, TrainingCases, ValidationCases
+from model_training.real_data.nmm_training import ROOT, SEED, Epochs, Library, TrainingCases, ValidationCases
 from model_training.utils.utl import CosineSimilarityLoss
 
 SEREEGA_SPLIT = "3007b8bdae66ca001d9cc4176c2205aad5a868379c53ca95b5602ee47a5a0b12"  # the 6,000 training cases of A4
@@ -35,22 +35,37 @@ def one_thread(_):
     torch.set_num_threads(1)
 
 
-def sereega_cases(folder, flips, seed):
-    """The 6,000 cases the starting weights were trained on, with their 5 dB noise. The 2,000 held-out cases stay out."""
-    sys.path.insert(0, str(ROOT / "model_training"))  # loaders.py imports its neighbours by bare name
-    from loaders import EsiDatasetds_new
+class SereegaCases(Dataset):
+    """The 6,000 cases the starting weights were trained on, with their 5 dB noise. The 2,000 held-out cases stay out.
 
-    folder = Path(folder).resolve()
-    data = EsiDatasetds_new(str(folder.parents[4]), str(folder / f"{folder.name}fsav_994_config.json"), folder.name, "fsav_994",
-                            "standard_1020", 8000, 5, noise_type={"white": 1.0, "pink": 0.0}, norm="linear")
-    if len(data) != 8000:
-        raise ValueError(f"Expected the 8,000 cases of train8k_s0, found {len(data)}")
-    indices = random_split(range(8000), [6000, 2000], generator=torch.Generator().manual_seed(0))[0].indices
-    if hash_bytes(json.dumps(indices).encode()).hexdigest() != SEREEGA_SPLIT:
-        raise ValueError("The split differs from the one the starting weights were trained on")
-    if flips:
-        raise SystemExit("Flips for the SEREEGA arm need sign_flip.py from ablation/sign-flip, which is not merged here")
-    return Subset(data, indices)
+    Case `k` is always the same for one seed, as in `TrainingCases`, and each case is used once per 6,000.
+    """
+
+    def __init__(self, folder, seed, flips=False):
+        sys.path.insert(0, str(ROOT / "model_training"))  # loaders.py imports its neighbours by bare name
+        from loaders import EsiDatasetds_new
+
+        folder = Path(folder).resolve()
+        self.data = EsiDatasetds_new(str(folder.parents[4]), str(folder / f"{folder.name}fsav_994_config.json"), folder.name, "fsav_994",
+                                     "standard_1020", 8000, 5, noise_type={"white": 1.0, "pink": 0.0}, norm="linear")
+        self.data.md_dict = {}  # never read, and copying it to each Windows worker took 90 s
+        if len(self.data) != 8000:
+            raise ValueError(f"Expected the 8,000 cases of train8k_s0, found {len(self.data)}")
+        self.indices = random_split(range(8000), [6000, 2000], generator=torch.Generator().manual_seed(0))[0].indices
+        if hash_bytes(json.dumps(self.indices).encode()).hexdigest() != SEREEGA_SPLIT:
+            raise ValueError("The split differs from the one the starting weights were trained on")
+        self.seed, self.flips = seed, flips
+
+    def __len__(self):
+        return len(self.indices)
+
+    def __getitem__(self, k):
+        block, place = divmod(k, len(self.indices))
+        order = np.random.default_rng([SEED, self.seed, 0, block]).permutation(len(self.indices))
+        np.random.seed(np.random.SeedSequence([SEED, self.seed, 1, k]).generate_state(4))  # the loader draws its noise from here
+        eeg, source = self.data[self.indices[order[place]]]
+        sign = -1 if self.flips and np.random.default_rng([SEED, self.seed, 2, k]).random() < 0.5 else 1
+        return sign * eeg.float(), sign * source.float()
 
 
 class FineTune(EEGViTpl):
@@ -96,7 +111,7 @@ def main():
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--flips", action="store_true")
-    p.add_argument("--learning-rate", type=float, default=1e-4)
+    p.add_argument("--learning-rate", type=float, required=True, choices=(1e-4, 3e-4), help="the two values the plan allows")
     p.add_argument("--epochs", type=int, default=30)
     p.add_argument("--cases", type=int, default=6000, help="training cases per epoch")
     p.add_argument("--batch-size", type=int, default=8)
@@ -117,15 +132,14 @@ def main():
     validation = ValidationCases(val_library, args.flips)
     if args.smoke:
         validation = Subset(validation, np.linspace(0, len(validation) - 1, 48).astype(int).tolist())
-    if args.arm == "nmm":
-        cases, sampler = TrainingCases(train_library, args.seed, args.cases, args.flips), Epochs(args.cases)
-    else:
-        cases = sereega_cases(args.sereega_folder, args.flips, args.seed)
-        sampler = RandomSampler(cases, num_samples=args.cases, generator=torch.Generator().manual_seed(args.seed))
-    options = dict(batch_size=args.batch_size, num_workers=args.workers, pin_memory=True)
-    if args.workers:
-        options |= dict(persistent_workers=True, prefetch_factor=2, worker_init_fn=one_thread)
-    train, val = DataLoader(cases, sampler=sampler, **options), DataLoader(validation, **options)
+    cases = (TrainingCases(train_library, args.seed, args.cases, args.flips) if args.arm == "nmm"
+             else SereegaCases(args.sereega_folder, args.seed, args.flips))
+
+    def loader(data, workers, sampler=None):
+        more = dict(num_workers=workers, persistent_workers=True, prefetch_factor=2, worker_init_fn=one_thread) if workers else {}
+        return DataLoader(data, batch_size=args.batch_size, sampler=sampler, pin_memory=True, **more)
+
+    train, val = loader(cases, args.workers, Epochs(args.cases)), loader(validation, min(args.workers, 2))
     model = FineTune(75, 994, depth=args.depth, lr=args.learning_rate, criterion=CosineSimilarityLoss())
     weights = torch.load(args.start, map_location="cpu", weights_only=True)
     weights = weights.get("state_dict", weights)
