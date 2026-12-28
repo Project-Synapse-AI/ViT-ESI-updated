@@ -1,0 +1,34 @@
+{
+  "sub64": {
+    "n_electrodes": 64,
+    "leadfield_shape": [
+      64,
+      994
+    ],
+    "rank": 64
+  },
+  "sub32": {
+    "n_electrodes": 32,
+    "leadfield_shape": [
+      32,
+      994
+    ],
+    "rank": 32
+  },
+  "sub21": {
+    "n_electrodes": 21,
+    "leadfield_shape": [
+      21,
+      994
+    ],
+    "rank": 21
+  },
+  "sub16": {
+    "n_electrodes": 16,
+    "leadfield_shape": [
+      16,
+      994
+    ],
+    "rank": 16
+  }
+}

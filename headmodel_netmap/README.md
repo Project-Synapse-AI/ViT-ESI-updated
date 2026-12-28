@@ -16,12 +16,12 @@ not a real net.
 midline rule. **Limit:** the stimulation data (ccepcoreg) lacks 10 of the 32 and 25 of the 128 sensors; how to validate on it is open.
 
 - `build_headmodel_netmap.py`: selection and head model. `outputs/`: mapping tables and summaries (from `--select_only`).
-- `../kaggle_netmap/make_notebooks_netmap.py`: builds `ViTESI_32map_broadband_kaggle.ipynb` and `ViTESI_128map_broadband_kaggle.ipynb`
-  from the team's `ViTESI_75map_broadband_newmetrics_kaggle.ipynb`, pinned to commit `0a7a09a`.
+- `../kaggle_netmap/make_notebooks_netmap.py`: builds the ViT-ESI and DeepSIF notebooks for these two sets (and for `../headmodel_sub75/`)
+  from the team's `{ViTESI,DeepSIF}_75map_broadband_newmetrics_kaggle.ipynb`, pinned to commit `0a7a09a`.
 - The notebook builds the `.mat` files itself. They are never committed.
 
 **Protocol:** the 22 December reports' (broadband 1-300 Hz, 500 samples at 1000 Hz, SNR 5-15 dB, 8000 / 2000 samples, batch 64, 16-bit).
 Not comparable with the frozen-dataset ablations (`train8k_s0` / `test2k_s1`), whose localisation error is also a different metric.
 
-**Status:** selection, configuration check and a 12-sample data generation pass locally. The sLORETA leadfield, training and evaluation
-need fsaverage and a GPU and have not been run; run `QUICK_TEST = True` on Kaggle first.
+**Status:** selection, configuration check and a 12-sample data generation pass locally. On Kaggle the full head model build passes for
+both nets and the sLORETA operator for 32. Training and evaluation have not been run; run `QUICK_TEST = True` first.

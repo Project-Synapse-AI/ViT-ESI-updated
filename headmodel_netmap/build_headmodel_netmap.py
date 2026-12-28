@@ -92,19 +92,22 @@ def replace_once(path, old, new):
     path.write_text(text.replace(old, new), encoding="utf-8")
 
 
-def register_profile(repo, n, leadfield, electrodes):
-    key = f"{n}map"
+def register_profile(repo, key, n, leadfield, electrodes, note, ref_note=None):
+    """Add the profile to the clone's helper scripts. ref_note is given only for leadfields that are not average-referenced."""
     md5 = lambda p: hashlib.md5(p.read_bytes()).hexdigest()  # noqa: E731
     scripts = repo / "kaggle_185"
     replace_once(scripts / "config_185.py", "_PROFILES = {\n", "_PROFILES = {\n" + f'    "{key}": dict(leadfield="{leadfield.name}", '
                  f'electrodes="{electrodes.name}", eloc_key="eloc{key}", n={n}, noise="realistic_noise.mat"),\n')
     # The .mat header holds a timestamp, so the md5 is of this build; shape, rank, reference and order are checked by content.
-    line = f'    "{key}": dict(leadfield="{md5(leadfield)}", electrodes="{md5(electrodes)}", avg_ref=True),\n'
+    line = f'    "{key}": dict(leadfield="{md5(leadfield)}", electrodes="{md5(electrodes)}", avg_ref={ref_note is None}),\n'
     path = scripts / "check_config_185.py"
     start = next(x for x in path.read_text(encoding="utf-8").splitlines(True) if x.startswith("EXPECTED_MD5 = {"))
     replace_once(path, start, start + line)
-    replace_once(scripts / "package_results_185.py", 'channel_note={', f'channel_note={{"{key}": "= the {n} sensors of the 256-sensor '
-                 f'HydroCel net mapped from the standard {n}-electrode net, in the order of that net", ')
+    # titles and notes of the result files; without the first one the summary would say "185-electrode"
+    replace_once(scripts / "analyze_185.py", "n_el = {", f'n_el = {{"{key}": {n}, ')
+    replace_once(scripts / "package_results_185.py", "channel_note={", f'channel_note={{"{key}": "{note}", ')
+    if ref_note:
+        replace_once(scripts / "package_results_185.py", 'fmt["ref_note"] = {', f'fmt["ref_note"] = {{"{key}": "{ref_note}", ')
 
 
 def main():
@@ -137,7 +140,8 @@ def main():
     savemat(electrodes, {f"eloc{n}map": np.array([dict(labels=s, X=float(x), Y=float(y), Z=float(z))
                                                  for s, (x, y, z) in zip(sensors, pos)], dtype=object)})
     np.savez_compressed(anatomy / f"leadfield_{n}map_20k_free.npz", lfd_free=free, ori=normals)
-    register_profile(repo, n, leadfield, electrodes)
+    register_profile(repo, f"{n}map", n, leadfield, electrodes, f"= the {n} sensors of the 256-sensor HydroCel net mapped from the "
+                     f"standard {n}-electrode net, in the order of that net")
     print(f"profile {n}map ready")
 
 
