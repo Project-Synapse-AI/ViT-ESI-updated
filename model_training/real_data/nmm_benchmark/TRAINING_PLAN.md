@@ -105,9 +105,12 @@ Rates **.0001 and .0003**, both arms, 3 epochs, seed 2 (not used in the real run
 
 ## Ready now
 
-Code: `nmm_training.py` (data), `finetune_nmm.py` (both arms), `test_nmm_training.py`. Still to write: the script for AP on the validation foci, and the M4 cases. Neither needs training.
+Code: `nmm_training.py` (data), `finetune_nmm.py` (both arms), `validation_ap.py` (which model passes validation), `m4_inputs.py` (M4 cases) and their tests. Still to write: the M4 scorer needs an option to load the new weights.
 
-- **14 tests pass** on the 33 of 68 training and validation archives finished so far (129 foci with data, 1,245 windows): shapes, scaling, noise and background levels, sensor and region order, split by focus, flips, same cases for any number of workers, and only the original 6,000 cases in the control. One input equals the benchmark's own, byte for byte, at all 12 levels.
+- **AP on the validation foci** decides on the same kind of cell as M4: 15 dB background, largest EEG peak, mean of four noise levels. The script reads the runs only when all planned ones are finished, and equals the frozen #44 scorer.
+- **M4 cases** come from M3's own case builder with a new seed, 20261230. It refuses to run until this plan is marked approved. Tested on 20 validation foci only: 3,360 inputs, all checks passed. No M4 case exists yet.
+- **One M4 focus, 993, has no published amplitude scale** and gets the median. This only affects pairs at native amplitude, which are descriptive.
+- **14 data tests pass** on the 33 of 68 training and validation archives finished so far (129 foci with data, 1,245 windows): shapes, scaling, noise and background levels, sensor and region order, split by focus, flips, same cases for any number of workers, and only the original 6,000 cases in the control. One input equals the benchmark's own, byte for byte, at all 12 levels.
 - **M3, development and M4 foci cannot be loaded.** The code refuses an archive or an index that holds one. The tests try this for all three groups.
 - **Smoke tests on the laptop GPU:** both arms ran 2 epochs of 400 cases with 48 validation cases, at .0001. Start weights: −.1402 in both. After 2 epochs: −.1470 for NMM and −.1407 for the control. This checks the code only and is **not a result**. The weights will not be used.
 - **Timing on the laptop**, two epochs of 1,600 cases each, second epoch scaled to 6,000 cases. The losses of these runs were not read.
