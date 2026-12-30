@@ -139,7 +139,7 @@ def load_src_extended_data(js_md, js_src, general_config_dict, ids, as_tensor=Fa
 
 
 import colorednoise as cn
-def add_noise_snr(snr_db, signal, noise_type = {"white":1.}, return_noise=False): 
+def add_noise_snr(snr_db, signal, noise_type = {"white":1.}, return_noise=False, *, white_rng=None):
     """  
     Return a signal which is a linear combination of signal and noise with a ponderation to have a given snr
     noise_type : dict key = type of noise, value = ponderation of the noise (for example use white and pink noise)
@@ -150,7 +150,8 @@ def add_noise_snr(snr_db, signal, noise_type = {"white":1.}, return_noise=False)
     dims = [signal.shape[i] for i in range(len(signal.shape))]
     for n_type, pond in noise_type.items() : 
         if n_type=="white": 
-            noise = noise + pond * np.random.randn( *dims )
+            white = np.random.randn(*dims) if white_rng is None else white_rng.standard_normal(dims)
+            noise = noise + pond * white
         if n_type=="pink" : 
             beta = (1.8-0.2)*np.random.rand(1) + 0.2
             noise = noise + pond * cn.powerlaw_psd_gaussian(beta, signal.shape)
