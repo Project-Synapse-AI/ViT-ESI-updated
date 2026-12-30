@@ -58,7 +58,7 @@ def run(args, name, arm, seed, rate, epochs):
             raise SystemExit(f"STOP: only {free_gb():.1f} GB of memory is free, {MIN_FREE_GB} are needed")
         command = [sys.executable, "-P", "-m", "model_training.real_data.finetune_nmm", "--arm", arm, "--library", str(args.library),
                    "--start", str(args.start), "--start-sha256", START, "--depth", "6", "--seed", str(seed), "--learning-rate", rate,
-                   "--epochs", str(epochs), "--workers", "2" if arm == "nmm" else "4", "--out", str(out)]
+                   "--epochs", str(epochs), "--workers", str(args.workers[arm == "sereega"]), "--out", str(out)]
         with log.open("x") as stream:
             code = subprocess.run(command + (["--sereega-folder", str(args.sereega_folder)] if arm == "sereega" else []),
                                   stdout=stream, stderr=subprocess.STDOUT).returncode
@@ -75,6 +75,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("library", "start", "sereega-folder", "out"):
         p.add_argument(f"--{name}", type=Path, required=True)
+    p.add_argument("--workers", type=int, nargs=2, default=(2, 4), metavar=("NMM", "CONTROL"),
+                   help="loader processes. Fewer need less memory and more time. The cases stay the same")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)  # no automatic sleep while this program runs
