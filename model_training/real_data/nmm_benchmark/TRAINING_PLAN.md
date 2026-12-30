@@ -1,6 +1,14 @@
-# Training ViTESI on neural mass model data · PLAN, NOT APPROVED
+# Training ViTESI on neural mass model data · STEPS 1 AND 2 AGREED, STEP 3 AND M4 NOT APPROVED
 
 Written on 28 December 2026, before any training. Only short smoke and timing tests were run (last section). Data: [TRAINING_DATA_PROPOSAL.md](TRAINING_DATA_PROPOSAL.md).
+
+## What Dasun approved on 30 December 2026
+
+In chat, before any training: "approve the two extra NMM rounds (USD 40 limit) and tonight's training, steps 1 and 2 only."
+
+- **Approved:** the learning rate check (step 1) and the two 6L pairs (step 2), on the 2,288 training windows that exist now.
+- **Not approved:** step 3 (the 3L pair), opening M4, and using the M3 margins again. `m4_inputs.py` reads the title above and stays locked.
+- **The two extra rounds** ([plans](../nmm_pilot/extra_rounds.py), same 242 training foci, new brain settings) do not enter these runs.
 
 **Question:** does ViTESI 6L get better on neural mass model (NMM) spikes, and closer to DeepSIF, when its training continues on that kind of data?
 

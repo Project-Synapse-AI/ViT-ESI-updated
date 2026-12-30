@@ -1,6 +1,10 @@
-# Neural mass model training data · GENERATION APPROVED, TRAINING NOT YET
+# Neural mass model training data · GENERATED
 
-Written on 27 December 2026. Dasun approved generating the full version the same day: 392 foci, condition 0, five rounds, USD 35 in total. Training needs its own approval.
+Written on 27 December 2026. Dasun approved generating the full version the same day: 392 foci, condition 0, five rounds, USD 35 in total. Training has its own plan and approval: [TRAINING_PLAN.md](TRAINING_PLAN.md).
+
+**Done on 29 December 2026:** 392 foci, 0 problems. 12 foci (3.1%) have no usable window. 3,754 usable windows: 2,288 training, 300 validation, 1,166 M4.
+
+**Two extra rounds approved on 30 December 2026:** the same 242 training foci with new brain settings, USD 40 for both, no new job after 12:00 on 2 January. Plans: `train_round_b.json` and `train_round_c.json`.
 
 **Question it would answer:** does ViTESI get closer to DeepSIF when it is trained on the same kind of simulation? M3 could not tell, because ViTESI was trained on SEREEGA and DeepSIF on neural mass model data.
 
