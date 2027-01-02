@@ -1,7 +1,7 @@
 """Plans for extra rounds at the 242 training foci: same foci, new brain settings. Training foci only.
 
 Every seed comes from (master seed, focus, condition), so each round needs its own master seed. This script fails if
-any resulting seed was used in an earlier run or in the other round.
+any resulting seed was used in an earlier run or in another round. A plan that exists is compared, never rewritten.
 """
 import argparse
 import json
@@ -12,7 +12,7 @@ import numpy as np
 from m3_foci import PILOT_REGIONS, sha256
 
 HERE = Path(__file__).resolve().parent
-ROUNDS = {"b": 809164925, "c": 809164926}
+ROUNDS = {"b": 809164925, "c": 809164926, "d": 809164927, "e": 809164928}
 PILOT_SEED, PER_TASK = 809164922, 4
 
 
@@ -51,7 +51,7 @@ def main():
                     counts={"train": len(foci)}, inputs_sha256={"train_foci.json": sha256(HERE / "train_foci.json")},
                     splits=[["train"] * len(t) for t in tasks], tasks=tasks)
         text, path = json.dumps(plan, indent=1) + "\n", HERE / f"train_round_{name}.json"
-        if args.check:
+        if args.check or path.exists():
             assert path.read_text(encoding="utf-8") == text, path
         else:
             with path.open("x", encoding="utf-8", newline="\n") as stream:
