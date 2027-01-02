@@ -3,7 +3,7 @@ terraform {
 }
 
 # One apply submits one contiguous range of tasks of extra round c, d or e (extra_rounds.py) as a Batch job, on up to
-# 8 N2 VMs (quota 32 CPUs). Limit and dates are a PROPOSAL until `approval` links to Dasun's yes for them.
+# 8 VMs (quota 32 CPUs). T2D: one test task first, more only if it is faster and passes the same checks.
 # Same checks as ../terraform_extra, which keeps the older limit and dates.
 # Nothing is submitted without `approval`. Existing objects and the bucket are never managed here.
 variable "bundle" {
@@ -34,10 +34,10 @@ variable "retry" {
 }
 variable "machine" {
   type    = string
-  default = "e2-standard-4"
+  default = "n2-standard-4"
   validation {
-    condition     = contains(["e2-standard-4", "n2-standard-4"], var.machine)
-    error_message = "Use e2-standard-4 or n2-standard-4."
+    condition     = contains(["n2-standard-4", "t2d-standard-4"], var.machine)
+    error_message = "Use n2-standard-4 or t2d-standard-4."
   }
 }
 variable "vms" {
@@ -73,8 +73,8 @@ locals {
   bucket  = local.group.taskSpec.volumes[0].gcs.remotePath
   tasks   = var.last_task - var.first_task + 1
   id      = format("%s-t%03d-%03d", local.preview.run_id, var.first_task, var.last_task)
-  # VM rates from M2. Disk and address about USD 0.015 per hour, assumed.
-  hourly     = { "e2-standard-4" = 0.149, "n2-standard-4" = 0.21 }[var.machine]
+  # N2 rate from M2, with disk and address. T2D is counted at the N2 rate until its price is checked.
+  hourly     = { "n2-standard-4" = 0.21, "t2d-standard-4" = 0.21 }[var.machine]
   max_hours  = tonumber(trimsuffix(local.group.taskSpec.maxRunDuration, "s")) / 3600
   worst_case = local.tasks * local.max_hours * local.hourly
   spec = merge(local.job, {
@@ -115,8 +115,8 @@ resource "terraform_data" "range" {
       error_message = "Task 0 and any retry must run alone."
     }
     precondition {
-      condition     = contains([1, 2, 3, 4, 5, 6, 7, 8], var.vms) && var.machine == "n2-standard-4"
-      error_message = "At most eight N2 VMs, for 32 CPUs in total."
+      condition     = contains([1, 2, 3, 4, 5, 6, 7, 8], var.vms)
+      error_message = "At most eight VMs, for 32 CPUs in total."
     }
     precondition {
       condition     = var.spending_limit_usd <= 100 && var.reserve_usd >= 5 && var.committed_usd >= 0 && var.reserve_usd > 0 && var.committed_usd + local.worst_case + var.reserve_usd <= var.spending_limit_usd

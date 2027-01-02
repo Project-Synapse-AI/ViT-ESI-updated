@@ -6,6 +6,8 @@ Written on 27 December 2026. Dasun approved generating the full version the same
 
 **Two extra rounds approved on 30 December 2026:** the same 242 training foci with new brain settings, USD 40 for both, no new job after 12:00 on 2 January. Plans: `train_round_b.json` and `train_round_c.json`.
 
+**Changed on 2 January 2027:** round b finished on 31 December. Dasun approved rounds c, d and e on 8 machines: USD 100 for b to e together, reserve included, and all machines off by 21:00 on 3 January. Same 242 training foci, new brain settings each time.
+
 **Question it would answer:** does ViTESI get closer to DeepSIF when it is trained on the same kind of simulation? M3 could not tell, because ViTESI was trained on SEREEGA and DeepSIF on neural mass model data.
 
 ## Split rule
